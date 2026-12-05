@@ -21,14 +21,14 @@
 #include <ArduinoJson.h>
 
 // ---------- Configuration ----------
-const char* WIFI_SSID     = "YOUR_WIFI_SSID";
-const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
+// WIFI_SSID, WIFI_PASSWORD, INGEST_URL and API_KEY live in secrets.h, which
+// is not committed. Copy secrets.example.h to secrets.h and fill it in.
+// API_KEY is shared across every hub and must match hardware.ingest.api-key
+// (HARDWARE_API_KEY env var) on the server; only the node's identity
+// (NODE_ID / macAddress) tells boards apart.
+#include "secrets.h"
+
 const char* NODE_ID       = "ESP-EAST-01";
-const char* INGEST_URL    = "http://YOUR_SERVER_HOST:8080/api/hardware/ingest";
-// Shared across every hub - must match hardware.ingest.api-key (HARDWARE_API_KEY
-// env var) on the server. Same value on all boards; only the node's identity
-// (NODE_ID / macAddress) tells them apart.
-const char* API_KEY       = "change-me";
 
 const int NUM_SENSORS = 4;
 

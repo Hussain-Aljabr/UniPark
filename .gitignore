@@ -27,3 +27,6 @@ buildNumber.properties
 # Eclipse
 .project
 .classpath
+
+# ESP32 hub credentials (copy secrets.example.h to secrets.h)
+hardware/ParkingHub/secrets.h
