@@ -1,10 +1,10 @@
 /*
- * Admin page guard — include with a plain <script src="/admin-auth.js"></script>
+ * Admin page guard — include with a plain <script src="/prototype/admin-auth.js"></script>
  * in the <head> of every admin-only page (admin.html, designer.html), before
  * the page's own scripts.
  *
  *  - Hides the page until GET /api/admin/auth/me confirms a valid session;
- *    otherwise redirects to /admin-login.html?next=<this page>.
+ *    otherwise redirects to /prototype/admin-login.html?next=<this page>.
  *  - Wraps window.fetch so that if the session expires mid-use, the first
  *    admin API call that comes back 401 sends the user back to the login page.
  *  - Adds "Signed in as …" and a Log out button to the page's #app-header.
@@ -15,7 +15,7 @@
 (function () {
   "use strict";
 
-  var LOGIN_PAGE = "/admin-login.html";
+  var LOGIN_PAGE = "/prototype/admin-login.html";
   var nativeFetch = window.fetch.bind(window);
   var redirecting = false;
 

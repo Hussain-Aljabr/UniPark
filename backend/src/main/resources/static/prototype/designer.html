@@ -1,12 +1,16 @@
 <!DOCTYPE html>
+<!--
+  PROTOTYPE: built by the backend developer to exercise the API before the
+  real frontend existed. Not the production UI. Served under /prototype/ (driver map: /prototype/index.html).
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Smart Campus Parking — Lot Designer</title>
-<link rel="icon" type="image/png" href="/logo.png">
-<!-- Redirects to /admin-login.html unless an admin session is active. -->
-<script src="/admin-auth.js"></script>
+<title>[Prototype] Smart Campus Parking — Lot Designer</title>
+<link rel="icon" type="image/png" href="/prototype/logo.png">
+<!-- Redirects to /prototype/admin-login.html unless an admin session is active. -->
+<script src="/prototype/admin-auth.js"></script>
 
 <style>
   :root {
@@ -202,8 +206,8 @@
 <header id="app-header">
   <div class="label" id="canvas-header-label">Lot Designer</div>
   <a href="#" id="change-lot-link" style="display:none;">Change lot</a>
-  <a href="/admin.html">Admin panel</a>
-  <a href="/">Driver dashboard</a>
+  <a href="/prototype/admin.html">Admin panel</a>
+  <a href="/prototype/index.html">Driver dashboard</a>
   <span class="spacer"></span>
   <span id="zoom-label">100%</span>
 </header>

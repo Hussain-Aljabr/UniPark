@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Admin authentication API (used by /admin-login.html).
+ * Admin authentication API (used by /prototype/admin-login.html).
  *
  * POST /api/admin/auth/login     {username, password} -> sets ADMIN_SESSION cookie
  * POST /api/admin/auth/logout    revokes the current session, clears cookie
