@@ -75,13 +75,19 @@ backend/
     entity/       JPA entities          security/  device + admin tokens, login throttling
     repository/   data access           web/       error format, request validation
     config/       security, CORS, WebSocket, startup checks
+    dto/          request / response / WebSocket message shapes
   src/main/resources/
     db/migration/ Flyway schema (V1, V2…)   static/prototype/  prototype front end
     application*.properties                  (shared / dev / prod)
+  src/test/java/…                            unit tests
   dev/sample-data.sql
-hardware/ParkingHub/ParkingHub.ino   ESP32 firmware
-docs/API.md                          API reference + front-end guides
-docs/ERD.md                          database diagram
+hardware/ParkingHub/
+  ParkingHub.ino                     ESP32 firmware
+  secrets.example.h                  template for secrets.h (Wi-Fi, server URL, API key; not committed)
+docs/
+  API.md                             API reference + front-end guides
+  ERD.md, ERD.png, ERD.svg           database diagram
+  SRS_working.docx                   requirements spec (draft)
 ```
 
 **Tests:** `mvn test` runs the unit tests (layout bounds, input validation).
@@ -93,9 +99,11 @@ startup and refuses to start on a mismatch.
 ## Hardware
 
 `hardware/ParkingHub/ParkingHub.ino` reads four HC-SR04 sensors. It posts changes as they
-happen, plus a full resync every 30 s, to `POST /api/hardware/ingest`. Set the Wi-Fi details,
-server URL, `API_KEY` and `NODE_ID` at the top. Register the hub (its node ID and MAC address)
-in the admin panel, then wire spots to its pins in the designer.
+happen, plus a full resync every 30 s, to `POST /api/hardware/ingest`. Copy
+`secrets.example.h` to `secrets.h` and fill in the Wi-Fi details, server URL (`INGEST_URL`)
+and `API_KEY` (must match the server's `HARDWARE_API_KEY`); `secrets.h` is gitignored. Set
+`NODE_ID` at the top of the sketch. Register the hub (its node ID and MAC address) in the
+admin panel, then wire spots to its pins in the designer.
 
 ## Known limitations
 
