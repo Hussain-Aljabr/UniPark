@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Campus Parking — Admin</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<!-- Redirects to /admin-login.html unless an admin session is active. -->
+<script src="/admin-auth.js"></script>
+
+<style>
+  :root {
+    /* Blue/white palette lifted from the IAU parking-sign logo. */
+    --brand-blue: #1a5c96;
+    --brand-blue-dark: #103a63;
+    --card-bg: #ffffff;
+    --card-border: #1c2c3d;
+    --page-bg: #eef3f8;
+    --text-primary: #16232f;
+    --text-muted: #5f6b78;
+  }
+
+  html, body {
+    margin: 0;
+    font-family: system-ui, "Segoe UI", Arial, sans-serif;
+    color: var(--text-primary);
+    background: var(--page-bg);
+  }
+
+  #top-accent {
+    height: 8px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Cpolygon fill='%231a5c96' points='0,0 12,0 18,8 6,8'/%3E%3Cpolygon fill='%23eef3f8' points='12,0 24,0 30,8 18,8'/%3E%3Cpolygon fill='%23103a63' points='24,0 36,0 42,8 30,8'/%3E%3Cpolygon fill='%235b9bd5' points='36,0 48,0 54,8 42,8'/%3E%3Cpolygon fill='%235b9bd5' points='-12,0 0,0 6,8 -6,8'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 8px;
+  }
+
+  #app-header {
+    height: 48px;
+    background: var(--brand-blue);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+  }
+  #app-header .label {
+    background: #fff;
+    border: 1.5px solid var(--card-border);
+    border-radius: 3px;
+    padding: 6px 12px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  #app-header a {
+    margin-left: auto;
+    color: #fff;
+    font-size: 13px;
+    text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.6);
+    padding: 5px 10px;
+    border-radius: 3px;
+  }
+
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+  }
+
+  .section {
+    background: var(--card-bg);
+    border: 1.5px solid var(--card-border);
+    border-radius: 3px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    margin-bottom: 28px;
+  }
+  .section-title {
+    font-weight: 700;
+    font-size: 16px;
+    padding: 12px 16px;
+    border-bottom: 1.5px solid var(--card-border);
+  }
+  .section-body { padding: 16px; }
+
+  form.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+    margin-bottom: 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px dashed rgba(0,0,0,0.2);
+  }
+  form.inline-form .field {
+    display: flex;
+    flex-direction: column;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  form.inline-form input, form.inline-form select {
+    margin-top: 4px;
+    padding: 6px 8px;
+    border: 1px solid #999;
+    border-radius: 3px;
+    font-size: 13px;
+    width: 130px;
+  }
+  form.inline-form button {
+    background: var(--brand-blue);
+    color: #fff;
+    border: 1.5px solid var(--card-border);
+    border-radius: 3px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    height: 32px;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ddd; }
+  th { color: var(--text-muted); font-weight: 600; }
+  td button {
+    background: #b0413e;
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+    padding: 4px 9px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .status-AVAILABLE { background: #4a9b6e; }
+  .status-PENDING_ARRIVAL { background: #d4a017; }
+  .status-OCCUPIED { background: #b0413e; }
+
+  .empty-row { color: var(--text-muted); font-style: italic; }
+  #toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--brand-blue-dark); color: #fff; padding: 8px 16px; border-radius: 4px;
+    font-size: 13px; display: none; z-index: 1000;
+  }
+
+  #edit-modal-overlay {
+    display: none;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    align-items: center; justify-content: center; z-index: 2000;
+  }
+  #edit-modal-box {
+    background: #fff; border: 1.5px solid var(--card-border); border-radius: 4px;
+    width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  #edit-modal-box .modal-title {
+    font-weight: 700; padding: 12px 14px; border-bottom: 1.5px solid var(--card-border);
+  }
+  #edit-modal-box .modal-body { padding: 14px; }
+  #edit-modal-box label { font-size: 12px; color: var(--text-muted); display: block; margin-top: 8px; }
+  #edit-modal-box input, #edit-modal-box select {
+    width: 100%; box-sizing: border-box; padding: 6px 8px; margin-top: 4px;
+    border: 1px solid #999; border-radius: 3px; font-size: 13px;
+  }
+  #edit-modal-box .modal-footer {
+    padding: 12px 14px; border-top: 1px solid #ddd;
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+  #edit-modal-box button {
+    border-radius: 3px; padding: 6px 14px; font-size: 13px; cursor: pointer;
+  }</style>
+</head>
+<body>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+<div id="top-accent"></div>
+<header id="app-header">
+  <div class="label">Admin Panel</div>
+  <a href="/designer.html" style="margin-left:auto;">Lot Designer</a>
+  <a href="/" style="margin-left:10px;">Driver dashboard</a>
+  <span id="sync-indicator" style="color:#fff;font-size:12px;margin-left:14px;"></span>
+</header>
+
+<main>
+
+  <!-- ==================== Settings ==================== -->
+  <section class="section">
+    <div class="section-title">Settings</div>
+    <div class="section-body">
+      <label style="display:flex; align-items:center; gap:10px; font-size:13px; cursor:pointer;">
+        <input type="checkbox" id="one-spot-per-device-toggle" style="width:16px; height:16px;">
+        <span>
+          <strong>Enforce one reservation per device</strong>
+          <div style="color:var(--text-muted); font-size:12px; margin-top:2px;">
+            When on, a device can't claim a second spot while it already holds a pending one. Turn off to let one browser/device claim several spots at once for testing.
+          </div>
+        </span>
+      </label>
+      <label style="display:flex; align-items:center; gap:10px; font-size:13px; cursor:pointer; margin-top:14px;">
+        <input type="checkbox" id="show-lot-id-toggle" style="width:16px; height:16px;">
+        <span>
+          <strong>Show lot ID on driver dashboard</strong>
+          <div style="color:var(--text-muted); font-size:12px; margin-top:2px;">
+            Shows the lot's raw ID (e.g. "LOT-EAST") alongside its name in the dashboard header. Turn off to show just the name (or the ID alone, for lots with no name set).
+          </div>
+        </span>
+      </label>
+      <label style="display:flex; align-items:center; gap:10px; font-size:13px; cursor:pointer; margin-top:14px;">
+        <input type="checkbox" id="force-splash-toggle" style="width:16px; height:16px;">
+        <span>
+          <strong>Always show splash screen</strong>
+          <div style="color:var(--text-muted); font-size:12px; margin-top:2px;">
+            Normally the splash screen shows once per browser tab session. Turn on to show it on every page load instead — useful for a kiosk or demo device.
+          </div>
+        </span>
+      </label>
+    </div>
+  </section>
+
+  <!-- ==================== Lots ==================== -->
+  <section class="section">
+    <div class="section-title">Parking Lots</div>
+    <div class="section-body">
+      <form class="inline-form" id="lot-form">
+        <div class="field">Lot ID<input name="lotId" required placeholder="LOT-EAST"></div>
+        <div class="field">Name<input name="name" placeholder="East Campus Lot"></div>
+        <div class="field">Campus<select name="campusId" required id="lot-campus-select"></select></div>
+        <div class="field">Entrance Lat<input name="entranceLat" type="number" step="any" required></div>
+        <div class="field">Entrance Lng<input name="entranceLng" type="number" step="any" required></div>
+        <button type="submit">Add Lot</button>
+      </form>
+      <table>
+        <thead><tr><th>Lot ID</th><th>Name</th><th>Campus</th><th>Entrance</th><th></th></tr></thead>
+        <tbody id="lots-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== Hardware Nodes ==================== -->
+  <section class="section">
+    <div class="section-title">Hardware Nodes (ESP32 hubs)</div>
+    <div class="section-body">
+      <form class="inline-form" id="node-form">
+        <div class="field">Node ID<input name="nodeId" required placeholder="ESP-EAST-01"></div>
+        <div class="field">MAC Address<input name="macAddress" placeholder="AA:BB:CC:DD:EE:01"></div>
+        <div class="field">IP Address<input name="ipAddress" placeholder="192.168.1.50"></div>
+        <button type="submit">Add Node</button>
+      </form>
+      <table>
+        <thead><tr><th>Node ID</th><th>MAC</th><th>IP</th><th></th></tr></thead>
+        <tbody id="nodes-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== Spots ==================== -->
+  <section class="section">
+    <div class="section-title">Parking Spots</div>
+    <div class="section-body">
+      <form class="inline-form" id="spot-form">
+        <div class="field">Spot number (optional — auto-numbered if blank)<input name="spotNum" type="number" min="0" step="1" placeholder="e.g. 5"></div>
+        <div class="field">Lot<select name="lotId" required id="spot-lot-select"></select></div>
+        <div class="field">Node (optional)<select name="nodeId" id="spot-node-select"><option value="">— none —</option></select></div>
+        <div class="field">Sensor Pin (optional)<input name="sensorPin" type="number"></div>
+        <div class="field">X<input name="x" type="number" step="any" required></div>
+        <div class="field">Y<input name="y" type="number" step="any" required></div>
+        <div class="field">Rotation °<input name="rotation" type="number" step="any" value="0"></div>
+        <button type="submit">Add Spot</button>
+      </form>
+      <table>
+        <thead><tr><th>Spot #</th><th>Lot</th><th>Node / Pin</th><th>X, Y</th><th>Rotation</th><th>Status</th><th></th></tr></thead>
+        <tbody id="spots-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast"></div>
+
+<div id="edit-modal-overlay">
+  <div id="edit-modal-box">
+    <div class="modal-title" id="edit-modal-title">Edit spot</div>
+    <div class="modal-body">
+      <label>Node</label>
+      <select id="edit-node"><option value="">— none —</option></select>
+      <label>Sensor pin</label>
+      <input type="number" id="edit-pin">
+      <label>X</label>
+      <input type="number" step="any" id="edit-x">
+      <label>Y</label>
+      <input type="number" step="any" id="edit-y">
+      <label>Rotation °</label>
+      <input type="number" step="any" id="edit-rotation">
+      <label>Status</label>
+      <select id="edit-status">
+        <option value="AVAILABLE">AVAILABLE</option>
+        <option value="PENDING_ARRIVAL">PENDING_ARRIVAL</option>
+        <option value="OCCUPIED">OCCUPIED</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeSpotEditModal()">Cancel</button>
+      <button style="background:var(--brand-blue);color:#fff;border:1px solid var(--card-border);" onclick="saveSpotEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_BASE = `${window.location.protocol}//${window.location.host}`;
+
+  function showToast(msg, isError) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.background = isError ? "#b0413e" : "#103a63";
+    t.style.display = "block";
+    setTimeout(() => { t.style.display = "none"; }, 3000);
+  }
+
+  async function apiCall(path, method, body) {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (!res.ok) {
+      // Errors are JSON: {"error": code, "message": text}.
+      const text = await res.text();
+      let msg = text;
+      try { msg = JSON.parse(text).message || text; } catch {}
+      throw new Error(msg || `${method} ${path} failed (${res.status})`);
+    }
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  function formToObject(form) {
+    const data = {};
+    new FormData(form).forEach((value, key) => {
+      if (value === "") return;
+      data[key] = value;
+    });
+    return data;
+  }
+
+  // ==================== Settings ====================
+  async function loadSettings() {
+    const settings = await apiCall("/api/admin/settings", "GET");
+    document.getElementById("one-spot-per-device-toggle").checked = !!settings.oneSpotPerDeviceEnforced;
+    document.getElementById("show-lot-id-toggle").checked = settings.showLotIdEnabled !== false;
+    document.getElementById("force-splash-toggle").checked = !!settings.forceSplashEnabled;
+  }
+
+  document.getElementById("one-spot-per-device-toggle").addEventListener("change", async (e) => {
+    const enforced = e.target.checked;
+    try {
+      await apiCall("/api/admin/settings", "PUT", { oneSpotPerDeviceEnforced: enforced });
+      showToast(enforced ? "Enforcing one reservation per device" : "One-per-device limit disabled for testing");
+    } catch (err) {
+      e.target.checked = !enforced; // revert the checkbox — the change didn't actually save
+      showToast(err.message, true);
+    }
+  });
+
+  document.getElementById("show-lot-id-toggle").addEventListener("change", async (e) => {
+    const enabled = e.target.checked;
+    try {
+      await apiCall("/api/admin/settings", "PUT", { showLotIdEnabled: enabled });
+      showToast(enabled ? "Lot ID shown on driver dashboard" : "Lot ID hidden from driver dashboard");
+    } catch (err) {
+      e.target.checked = !enabled;
+      showToast(err.message, true);
+    }
+  });
+
+  document.getElementById("force-splash-toggle").addEventListener("change", async (e) => {
+    const enabled = e.target.checked;
+    try {
+      await apiCall("/api/admin/settings", "PUT", { forceSplashEnabled: enabled });
+      showToast(enabled ? "Splash screen will show on every page load" : "Splash screen back to once per session");
+    } catch (err) {
+      e.target.checked = !enabled;
+      showToast(err.message, true);
+    }
+  });
+
+  // ==================== Lots ====================
+  async function loadCampuses() {
+    const campuses = await apiCall("/api/campuses", "GET");
+    const select = document.getElementById("lot-campus-select");
+    select.innerHTML = campuses.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  }
+
+  async function loadLots() {
+    const lots = await apiCall("/api/admin/lots", "GET");
+    const tbody = document.getElementById("lots-table");
+    tbody.innerHTML = lots.length ? "" : `<tr><td colspan="5" class="empty-row">No lots yet</td></tr>`;
+    lots.forEach(lot => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${lot.lotId}</td>
+        <td>${lot.name || ""}</td>
+        <td>${lot.campus ? lot.campus.name : ""}</td>
+        <td>${lot.entranceLat}, ${lot.entranceLng}</td>
+        <td><button data-id="${lot.lotId}">Delete</button></td>
+      `;
+      tr.querySelector("button").addEventListener("click", () => deleteLot(lot.lotId));
+      tbody.appendChild(tr);
+    });
+    populateLotSelect(lots);
+  }
+
+  async function deleteLot(lotId) {
+    try {
+      await apiCall(`/api/admin/lots/${lotId}`, "DELETE");
+      showToast(`Deleted lot ${lotId}`);
+      await loadLots();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  document.getElementById("lot-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = formToObject(e.target);
+    try {
+      await apiCall("/api/admin/lots", "POST", data);
+      showToast(`Created lot ${data.lotId}`);
+      e.target.reset();
+      await loadLots();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  // ==================== Nodes ====================
+  async function loadNodes() {
+    const nodes = await apiCall("/api/admin/nodes", "GET");
+    const tbody = document.getElementById("nodes-table");
+    tbody.innerHTML = nodes.length ? "" : `<tr><td colspan="4" class="empty-row">No hardware nodes yet</td></tr>`;
+    nodes.forEach(node => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${node.nodeId}</td>
+        <td>${node.macAddress || ""}</td>
+        <td>${node.ipAddress || ""}</td>
+        <td><button data-id="${node.nodeId}">Delete</button></td>
+      `;
+      tr.querySelector("button").addEventListener("click", () => deleteNode(node.nodeId));
+      tbody.appendChild(tr);
+    });
+    populateNodeSelect(nodes);
+  }
+
+  async function deleteNode(nodeId) {
+    try {
+      await apiCall(`/api/admin/nodes/${nodeId}`, "DELETE");
+      showToast(`Deleted node ${nodeId}`);
+      await loadNodes();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  document.getElementById("node-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = formToObject(e.target);
+    try {
+      await apiCall("/api/admin/nodes", "POST", data);
+      showToast(`Created node ${data.nodeId}`);
+      e.target.reset();
+      await loadNodes();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  // ==================== Spots ====================
+  async function loadSpots() {
+    const spots = await apiCall("/api/admin/spots", "GET");
+    const tbody = document.getElementById("spots-table");
+    tbody.innerHTML = spots.length ? "" : `<tr><td colspan="7" class="empty-row">No spots yet</td></tr>`;
+    spots.forEach(spot => {
+      const tr = document.createElement("tr");
+      const hw = spot.hardwareNode ? `${spot.hardwareNode.nodeId} / pin ${spot.sensorPin}` : `<span style="color:var(--text-muted);font-style:italic;">none</span>`;
+      tr.innerHTML = `
+        <td>${spot.spotNum}</td>
+        <td>${spot.parkingLot ? spot.parkingLot.lotId : ""}</td>
+        <td>${hw}</td>
+        <td>${spot.x}, ${spot.y}</td>
+        <td>${spot.rotation ?? 0}°</td>
+        <td><span class="status-pill status-${spot.status}">${spot.status}</span></td>
+        <td><button data-id="${spot.spotNum}">Delete</button></td>
+      `;
+      tr.querySelector("button").addEventListener("click", () => deleteSpot(spot.parkingLot ? spot.parkingLot.lotId : "", spot.spotNum));
+      tr.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        openSpotEditModal(spot);
+      });
+      tr.style.cursor = "context-menu";
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ==================== Right-click raw-field editor ====================
+  let editingSpotNum = null;
+  let editingLotId = null; // spotNum is only unique within its lot, so both are needed to address it
+
+  function openSpotEditModal(spot) {
+    editingSpotNum = spot.spotNum;
+    editingLotId = spot.parkingLot ? spot.parkingLot.lotId : null;
+    document.getElementById("edit-modal-title").textContent = `Edit spot ${spot.spotNum}`;
+    document.getElementById("edit-node").value = spot.hardwareNode ? spot.hardwareNode.nodeId : "";
+    document.getElementById("edit-pin").value = spot.sensorPin ?? "";
+    document.getElementById("edit-x").value = spot.x;
+    document.getElementById("edit-y").value = spot.y;
+    document.getElementById("edit-rotation").value = spot.rotation ?? 0;
+    document.getElementById("edit-status").value = spot.status;
+    document.getElementById("edit-modal-overlay").style.display = "flex";
+  }
+
+  window.closeSpotEditModal = function () {
+    editingSpotNum = null;
+    editingLotId = null;
+    document.getElementById("edit-modal-overlay").style.display = "none";
+  };
+
+  window.saveSpotEdit = async function () {
+    if (editingSpotNum === null || !editingLotId) return;
+    const nodeId = document.getElementById("edit-node").value;
+    const pinRaw = document.getElementById("edit-pin").value;
+    const body = {
+      x: parseFloat(document.getElementById("edit-x").value),
+      y: parseFloat(document.getElementById("edit-y").value),
+      rotation: parseFloat(document.getElementById("edit-rotation").value) || 0,
+      status: document.getElementById("edit-status").value
+    };
+    // Both-or-neither, matching the backend's validation — only send
+    // hardware fields at all when a node was actually picked.
+    if (nodeId) {
+      body.nodeId = nodeId;
+      body.sensorPin = parseInt(pinRaw, 10);
+    }
+    try {
+      await apiCall(`/api/admin/lots/${editingLotId}/spots/${editingSpotNum}`, "PUT", body);
+      showToast(`Updated spot ${editingSpotNum}`);
+      closeSpotEditModal();
+      await loadSpots();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  async function deleteSpot(lotId, spotNum) {
+    try {
+      await apiCall(`/api/admin/lots/${lotId}/spots/${spotNum}`, "DELETE");
+      showToast(`Deleted spot ${spotNum}`);
+      await loadSpots();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  document.getElementById("spot-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = formToObject(e.target);
+    try {
+      const created = await apiCall("/api/admin/spots", "POST", data);
+      showToast(`Created spot ${created.spotNum}`);
+      e.target.reset();
+      await loadSpots();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  // ==================== Select population ====================
+  function populateLotSelect(lots) {
+    const select = document.getElementById("spot-lot-select");
+    select.innerHTML = lots.map(l => `<option value="${l.lotId}">${l.lotId}</option>`).join("");
+  }
+  function populateNodeSelect(nodes) {
+    const options = `<option value="">— none —</option>` + nodes.map(n => `<option value="${n.nodeId}">${n.nodeId}</option>`).join("");
+    document.getElementById("spot-node-select").innerHTML = options;
+    const editSelect = document.getElementById("edit-node");
+    if (editSelect) editSelect.innerHTML = options;
+  }
+
+  async function refreshAll() {
+    await loadCampuses();
+    await loadLots();
+    await loadNodes();
+    await loadSpots();
+  }
+
+  // ==================== Live sync with designer / other admin tabs ====================
+  function connectLayoutSync() {
+    const socket = new SockJS(`${API_BASE}/ws`);
+    const stompClient = Stomp.over(socket);
+    stompClient.debug = null;
+
+    stompClient.connect({}, () => {
+      document.getElementById("sync-indicator").textContent = "● live sync";
+      // Each topic only re-fetches the one resource type it covers,
+      // rather than the whole layout, so a spot edit elsewhere doesn't
+      // also re-pull lots and nodes.
+      stompClient.subscribe("/topic/lots", () => loadLots());
+      stompClient.subscribe("/topic/lots/deleted", () => loadLots());
+      stompClient.subscribe("/topic/spots", () => loadSpots());
+      stompClient.subscribe("/topic/spots/deleted", () => loadSpots());
+      // Hardware nodes have no dedicated message type — /topic/layout is
+      // still used for those.
+      stompClient.subscribe("/topic/layout", () => loadNodes());
+    }, () => {
+      document.getElementById("sync-indicator").textContent = "○ sync offline";
+      setTimeout(connectLayoutSync, 3000);
+    });
+  }
+
+  loadSettings();
+  refreshAll();
+  connectLayoutSync();
+</script>
+
+</body>
+</html>

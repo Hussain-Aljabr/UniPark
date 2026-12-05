@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="same-origin">
+<title>Admin Sign In — Smart Campus Parking</title>
+<link rel="icon" type="image/png" href="/logo.png">
+
+<style>
+  :root {
+    --brand-blue: #1a5c96;
+    --brand-blue-dark: #103a63;
+    --card-bg: #ffffff;
+    --card-border: #1c2c3d;
+    --page-bg: #eef3f8;
+    --text-primary: #16232f;
+    --text-muted: #5f6b78;
+    --error: #b0413e;
+    --error-bg: #fbeceb;
+    --ok: #1e7a4c;
+    --ok-bg: #e7f5ee;
+    --warn-bg: #fff6e0;
+    --warn-border: #d9a520;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    font-family: system-ui, "Segoe UI", Arial, sans-serif;
+    color: var(--text-primary);
+    background: var(--page-bg);
+  }
+
+  #top-accent {
+    height: 8px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Cpolygon fill='%231a5c96' points='0,0 12,0 18,8 6,8'/%3E%3Cpolygon fill='%23eef3f8' points='12,0 24,0 30,8 18,8'/%3E%3Cpolygon fill='%23103a63' points='24,0 36,0 42,8 30,8'/%3E%3Cpolygon fill='%235b9bd5' points='36,0 48,0 54,8 42,8'/%3E%3Cpolygon fill='%235b9bd5' points='-12,0 0,0 6,8 -6,8'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 8px;
+  }
+
+  #app-header {
+    height: 48px;
+    background: var(--brand-blue);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+  }
+  #app-header .label {
+    background: #fff;
+    border: 1.5px solid var(--card-border);
+    border-radius: 3px;
+    padding: 6px 12px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  #app-header a {
+    margin-left: auto;
+    color: #fff;
+    font-size: 13px;
+    text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.6);
+    padding: 5px 10px;
+    border-radius: 3px;
+  }
+
+  main {
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px 60px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--card-bg);
+    border: 1.5px solid var(--card-border);
+    border-radius: 3px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid #d5dde6;
+  }
+  .card-head img { width: 40px; height: 40px; object-fit: contain; }
+  .card-head h1 { margin: 0; font-size: 18px; }
+  .card-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+  .card-body { padding: 18px 20px 20px; }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 0 5px;
+  }
+  .field { margin-bottom: 14px; }
+  .input-wrap { position: relative; }
+  input[type=text], input[type=password] {
+    width: 100%;
+    font: inherit;
+    font-size: 15px;
+    padding: 9px 10px;
+    border: 1.5px solid #9aa8b6;
+    border-radius: 3px;
+    background: #fff;
+    color: var(--text-primary);
+  }
+  input:focus {
+    outline: none;
+    border-color: var(--brand-blue);
+    box-shadow: 0 0 0 3px rgba(26,92,150,0.2);
+  }
+  .input-wrap input { padding-right: 60px; }
+  .toggle-vis {
+    position: absolute;
+    right: 6px; top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--brand-blue);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+  .hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  .btn {
+    display: inline-block;
+    width: 100%;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 10px 14px;
+    border-radius: 3px;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    border: 1.5px solid var(--card-border);
+  }
+  .btn-primary { background: var(--brand-blue); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--brand-blue-dark); }
+  .btn-secondary { background: #fff; color: var(--text-primary); }
+  .btn-secondary:hover:not(:disabled) { background: #f2f5f8; }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+  .btn-row { display: flex; gap: 10px; margin-top: 10px; }
+  .btn-row .btn { flex: 1; }
+
+  .alert {
+    display: none;
+    font-size: 13px;
+    padding: 9px 11px;
+    border-radius: 3px;
+    margin-bottom: 14px;
+    border: 1px solid;
+  }
+  .alert.show { display: block; }
+  .alert.error { background: var(--error-bg); border-color: var(--error); color: var(--error); }
+  .alert.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+  .alert.warn { background: var(--warn-bg); border-color: var(--warn-border); color: #6b5000; }
+
+  .hidden { display: none !important; }
+
+  dl.session {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 14px;
+    font-size: 14px;
+    margin: 0 0 16px;
+  }
+  dl.session dt { color: var(--text-muted); }
+  dl.session dd { margin: 0; font-weight: 600; word-break: break-word; }
+
+  .test-out {
+    margin-top: 14px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    background: #f4f7fa;
+    border: 1px solid #d5dde6;
+    border-radius: 3px;
+    padding: 8px 10px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 180px;
+    overflow: auto;
+  }
+  .note {
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+
+<div id="top-accent"></div>
+<header id="app-header">
+  <div class="label">Admin Sign In</div>
+  <a href="/">Driver dashboard</a>
+</header>
+
+<main>
+
+  <!-- ===== 1. Sign in ===== -->
+  <section class="card" id="login-card">
+    <div class="card-head">
+      <img src="/logo.png" alt="">
+      <div>
+        <h1>Administrator sign in</h1>
+        <p>Admin panel &amp; lot designer access</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="alert" id="login-alert" role="alert" aria-live="polite"></div>
+      <form id="login-form" novalidate autocomplete="on">
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" autocomplete="username"
+                 autocapitalize="none" spellcheck="false" maxlength="64" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <input type="password" id="password" name="password" autocomplete="current-password" maxlength="72" required>
+            <button type="button" class="toggle-vis" data-target="password" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" id="login-btn">Sign in</button>
+      </form>
+      <p class="note">
+        Accounts lock for 15 minutes after 5 wrong passwords. Sessions expire after 60 minutes.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== 2. Forced / voluntary password change ===== -->
+  <section class="card hidden" id="password-card">
+    <div class="card-head">
+      <img src="/logo.png" alt="">
+      <div>
+        <h1>Set a new password</h1>
+        <p id="password-sub">Signed in as <strong id="pw-username"></strong></p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="alert warn" id="password-required-alert">
+        This account is using a one-time bootstrap password. Choose your own to continue.
+      </div>
+      <div class="alert" id="password-alert" role="alert" aria-live="polite"></div>
+      <form id="password-form" novalidate>
+        <input type="text" name="username" autocomplete="username" class="hidden" id="pw-username-field" tabindex="-1" aria-hidden="true">
+        <div class="field">
+          <label for="current-password">Current password</label>
+          <div class="input-wrap">
+            <input type="password" id="current-password" autocomplete="current-password" maxlength="72" required>
+            <button type="button" class="toggle-vis" data-target="current-password" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="new-password">New password</label>
+          <div class="input-wrap">
+            <input type="password" id="new-password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <button type="button" class="toggle-vis" data-target="new-password" aria-label="Show password">Show</button>
+          </div>
+          <div class="hint">At least 12 characters; must not contain your username.</div>
+        </div>
+        <div class="field">
+          <label for="confirm-password">Confirm new password</label>
+          <input type="password" id="confirm-password" autocomplete="new-password" maxlength="72" required>
+        </div>
+        <button type="submit" class="btn btn-primary" id="password-btn">Update password</button>
+        <div class="btn-row" id="password-cancel-row">
+          <button type="button" class="btn btn-secondary" id="password-cancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== 3. Signed in — session tester ===== -->
+  <section class="card hidden" id="session-card">
+    <div class="card-head">
+      <img src="/logo.png" alt="">
+      <div>
+        <h1>You're signed in</h1>
+        <p>Session details from <code>/api/admin/auth/me</code></p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="alert" id="session-alert" role="status" aria-live="polite"></div>
+      <dl class="session">
+        <dt>User</dt><dd id="s-user"></dd>
+        <dt>Expires</dt><dd id="s-exp"></dd>
+        <dt>Time left</dt><dd id="s-left"></dd>
+      </dl>
+      <a class="btn btn-primary" id="continue-link" href="/admin.html">Continue to admin panel</a>
+      <div class="btn-row">
+        <a class="btn btn-secondary" href="/designer.html">Lot designer</a>
+        <button type="button" class="btn btn-secondary" id="test-btn">Test protected API</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="change-pw-btn">Change password</button>
+        <button type="button" class="btn btn-secondary" id="logout-btn">Log out</button>
+      </div>
+      <div class="test-out hidden" id="test-out"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  "use strict";
+
+  // ---------- helpers ----------
+  const $ = (id) => document.getElementById(id);
+
+  function showAlert(el, kind, text) {
+    el.className = "alert show " + kind;
+    el.textContent = text;
+  }
+  function clearAlert(el) { el.className = "alert"; el.textContent = ""; }
+
+  function showCard(id) {
+    for (const c of ["login-card", "password-card", "session-card"]) {
+      $(c).classList.toggle("hidden", c !== id);
+    }
+  }
+
+  // Only ever redirect to a same-site path ("/admin.html"), never to
+  // "//evil.com" or "https://evil.com" — prevents an open redirect via ?next=.
+  function safeNext() {
+    const raw = new URLSearchParams(location.search).get("next");
+    if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/admin.html";
+    try {
+      const u = new URL(raw, location.origin);
+      return u.origin === location.origin ? u.pathname + u.search + u.hash : "/admin.html";
+    } catch { return "/admin.html"; }
+  }
+
+  async function api(path, method = "GET", body) {
+    const res = await fetch(path, {
+      method,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    let data = null;
+    const text = await res.text();
+    if (text) { try { data = JSON.parse(text); } catch { data = { message: text }; } }
+    return { res, data };
+  }
+
+  document.querySelectorAll(".toggle-vis").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = $(btn.dataset.target);
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+  });
+
+  // ---------- session state ----------
+  let session = null;
+  let countdown = null;
+
+  function enterSession(info, message) {
+    session = info;
+    if (info.mustChangePassword) {
+      openPasswordCard(true);
+      return;
+    }
+    showCard("session-card");
+    $("s-user").textContent = info.username;
+    const exp = new Date(info.expiresAt);
+    $("s-exp").textContent = exp.toLocaleString();
+    $("continue-link").href = safeNext();
+    $("continue-link").textContent = safeNext().startsWith("/designer") ? "Continue to lot designer" : "Continue to admin panel";
+    $("test-out").classList.add("hidden");
+    if (message) showAlert($("session-alert"), "ok", message); else clearAlert($("session-alert"));
+
+    clearInterval(countdown);
+    const tick = () => {
+      const ms = exp - Date.now();
+      if (ms <= 0) {
+        clearInterval(countdown);
+        session = null;
+        showCard("login-card");
+        showAlert($("login-alert"), "warn", "Your session expired. Please sign in again.");
+        return;
+      }
+      const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
+      $("s-left").textContent = `${m}m ${String(s).padStart(2, "0")}s`;
+    };
+    tick();
+    countdown = setInterval(tick, 1000);
+  }
+
+  function openPasswordCard(required) {
+    showCard("password-card");
+    $("pw-username").textContent = session.username;
+    $("pw-username-field").value = session.username;
+    $("password-required-alert").classList.toggle("hidden", !required);
+    $("password-cancel-row").classList.toggle("hidden", required);
+    clearAlert($("password-alert"));
+    $("password-form").reset();
+    $("current-password").focus();
+  }
+
+  // ---------- sign in ----------
+  $("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const alertEl = $("login-alert");
+    const username = $("username").value.trim();
+    const password = $("password").value;
+    if (!username || !password) {
+      showAlert(alertEl, "error", "Enter your username and password.");
+      return;
+    }
+    const btn = $("login-btn");
+    btn.disabled = true;
+    btn.textContent = "Signing in…";
+    clearAlert(alertEl);
+    try {
+      const { res, data } = await api("/api/admin/auth/login", "POST", { username, password });
+      if (res.ok) {
+        $("password").value = "";
+        if (data.mustChangePassword) {
+          session = data;
+          openPasswordCard(true);
+        } else {
+          location.replace(safeNext());
+        }
+      } else if (res.status === 429) {
+        const wait = parseInt(res.headers.get("Retry-After") || "0", 10);
+        showAlert(alertEl, "error", (data && data.message || "Too many attempts.") +
+          (wait ? ` (about ${Math.ceil(wait / 60)} min)` : ""));
+      } else if (res.status === 403) {
+        showAlert(alertEl, "error", "Request blocked by the server's cross-origin check.");
+      } else {
+        showAlert(alertEl, "error", (data && data.message) || "Sign in failed.");
+        $("password").select();
+      }
+    } catch {
+      showAlert(alertEl, "error", "Can't reach the server. Is the backend running?");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Sign in";
+    }
+  });
+
+  // ---------- change password ----------
+  $("password-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const alertEl = $("password-alert");
+    const currentPassword = $("current-password").value;
+    const newPassword = $("new-password").value;
+    const confirm = $("confirm-password").value;
+
+    if (!currentPassword || !newPassword) return showAlert(alertEl, "error", "Fill in every field.");
+    if (newPassword.length < 12) return showAlert(alertEl, "error", "New password must be at least 12 characters.");
+    if (newPassword !== confirm) return showAlert(alertEl, "error", "New passwords don't match.");
+
+    const btn = $("password-btn");
+    btn.disabled = true;
+    try {
+      const { res, data } = await api("/api/admin/auth/password", "POST", { currentPassword, newPassword });
+      if (res.ok) {
+        $("password-form").reset();
+        enterSession(data, "Password updated. All other sessions for this account were signed out.");
+      } else if (res.status === 401) {
+        session = null;
+        showCard("login-card");
+        showAlert($("login-alert"), "warn", "Your session expired. Please sign in again.");
+      } else {
+        showAlert(alertEl, "error", (data && data.message) || "Couldn't update the password.");
+      }
+    } catch {
+      showAlert(alertEl, "error", "Can't reach the server.");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("password-cancel").addEventListener("click", () => enterSession(session));
+  $("change-pw-btn").addEventListener("click", () => openPasswordCard(false));
+
+  // ---------- log out ----------
+  $("logout-btn").addEventListener("click", async () => {
+    clearInterval(countdown);
+    try { await api("/api/admin/auth/logout", "POST"); } catch {}
+    session = null;
+    showCard("login-card");
+    showAlert($("login-alert"), "ok", "You've been signed out.");
+    $("username").focus();
+  });
+
+  // ---------- protected-endpoint tester ----------
+  $("test-btn").addEventListener("click", async () => {
+    const out = $("test-out");
+    out.classList.remove("hidden");
+    out.textContent = "GET /api/admin/lots …";
+    try {
+      const { res, data } = await api("/api/admin/lots");
+      const summary = Array.isArray(data) ? `${data.length} lot(s) returned` : JSON.stringify(data);
+      out.textContent = `GET /api/admin/lots → ${res.status} ${res.ok ? "OK" : ""}\n${summary}`;
+    } catch (err) {
+      out.textContent = "Request failed: " + err.message;
+    }
+  });
+
+  // ---------- on load: reuse an existing session if there is one ----------
+  (async () => {
+    const reason = new URLSearchParams(location.search).get("reason");
+    if (reason === "expired") showAlert($("login-alert"), "warn", "Your session expired. Please sign in again.");
+    if (reason === "logout") showAlert($("login-alert"), "ok", "You've been signed out.");
+    try {
+      const { res, data } = await api("/api/admin/auth/me");
+      if (res.ok) enterSession(data);
+    } catch { /* stay on the sign-in form */ }
+  })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Campus Parking — Lot Designer</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<!-- Redirects to /admin-login.html unless an admin session is active. -->
+<script src="/admin-auth.js"></script>
+
+<style>
+  :root {
+    /* Blue/white palette lifted from the IAU parking-sign logo. */
+    --brand-blue: #1a5c96;
+    --brand-blue-dark: #103a63;
+    --card-bg: #ffffff;
+    --card-border: #1c2c3d;
+    --page-bg: #eef3f8;
+    --text-primary: #16232f;
+    --text-muted: #5f6b78;
+  }
+
+  html, body {
+    height: 100%; margin: 0;
+    font-family: system-ui, "Segoe UI", Arial, sans-serif;
+    color: var(--text-primary);
+    background: var(--page-bg);
+    overflow: hidden;
+  }
+  body { display: flex; flex-direction: column; }
+
+  #top-accent {
+    height: 8px; flex-shrink: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Cpolygon fill='%231a5c96' points='0,0 12,0 18,8 6,8'/%3E%3Cpolygon fill='%23eef3f8' points='12,0 24,0 30,8 18,8'/%3E%3Cpolygon fill='%23103a63' points='24,0 36,0 42,8 30,8'/%3E%3Cpolygon fill='%235b9bd5' points='36,0 48,0 54,8 42,8'/%3E%3Cpolygon fill='%235b9bd5' points='-12,0 0,0 6,8 -6,8'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 8px;
+  }
+
+  #app-header {
+    height: 48px; flex-shrink: 0;
+    background: var(--brand-blue);
+    display: flex; align-items: center;
+    padding: 0 14px; gap: 12px;
+  }
+  #app-header .label {
+    background: #fff; border: 1.5px solid var(--card-border); border-radius: 3px;
+    padding: 6px 12px; font-weight: 700; font-size: 14px;
+  }
+  #app-header a {
+    color: #fff; font-size: 13px; text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.6); padding: 5px 10px; border-radius: 3px;
+  }
+  #app-header .spacer { margin-left: auto; }
+  #app-header #zoom-label { color: #fff; font-size: 12px; visibility: hidden; }
+
+  /* ---------- Lot picker screen ---------- */
+  #lot-picker-screen {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 40px 20px;
+    box-sizing: border-box;
+  }
+  .picker-wrap { max-width: 640px; width: 100%; }
+  .picker-wrap h2 { margin: 0 0 6px; font-size: 20px; }
+  .picker-hint { color: var(--text-muted); font-size: 13px; margin: 0 0 20px; }
+  #lot-list { margin-bottom: 16px; }
+  .lot-card {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; text-align: left;
+    background: var(--card-bg); border: 1.5px solid var(--card-border); border-radius: 3px;
+    padding: 12px 14px; margin-bottom: 8px; cursor: pointer; font-size: 14px;
+    font-family: inherit; color: inherit;
+  }
+  .lot-card:hover { background: #f5f6f5; }
+  .lot-card-id { font-weight: 700; }
+  .lot-card-name { color: var(--text-muted); flex: 1; }
+  .lot-card-grid { color: var(--text-muted); font-size: 12px; }
+  .lot-card-delete {
+    background: #b0413e; color: #fff; border: none; border-radius: 3px;
+    width: 22px; height: 22px; font-size: 12px; line-height: 1; flex-shrink: 0;
+  }
+  #lot-list-empty { color: var(--text-muted); font-style: italic; font-size: 13px; display: none; margin-bottom: 16px; }
+  #lot-list-empty a { color: inherit; }
+  #blank-canvas-btn { width: auto; padding: 8px 14px; }
+
+  #layout { flex: 1; display: none; overflow: hidden; } /* shown via JS once a lot is chosen */
+
+  /* ---------- Sidebar ---------- */
+  #sidebar {
+    width: 260px; flex-shrink: 0;
+    background: var(--card-bg);
+    border-right: 1.5px solid var(--card-border);
+    overflow-y: auto;
+    padding: 14px;
+    box-sizing: border-box;
+  }
+  .panel {
+    border: 1.5px solid var(--card-border);
+    border-radius: 3px;
+    margin-bottom: 14px;
+  }
+  .panel-title {
+    font-weight: 700; font-size: 13px;
+    padding: 8px 10px;
+    border-bottom: 1.5px solid var(--card-border);
+    background: #f5f6f5;
+  }
+  .panel-body { padding: 10px; }
+
+  #preview-note {
+    font-size: 11.5px; line-height: 1.5; color: var(--text-muted);
+    background: #fbf3e3; border: 1px solid #d4a017; border-radius: 3px;
+    padding: 8px 10px; margin-bottom: 14px;
+  }
+
+  input[type="text"], input[type="number"] {
+    width: 100%; box-sizing: border-box;
+    padding: 6px 8px; margin-top: 4px; margin-bottom: 8px;
+    border: 1px solid #999; border-radius: 3px; font-size: 13px;
+  }
+  label.field-label { font-size: 12px; color: var(--text-muted); display: block; }
+
+  button {
+    cursor: pointer;
+    font-size: 13px;
+    border-radius: 3px;
+  }
+  .btn-primary {
+    background: var(--brand-blue); color: #fff; border: 1.5px solid var(--card-border);
+    padding: 7px 12px; font-weight: 600; width: 100%;
+  }
+  .btn-secondary {
+    background: #fff; color: var(--text-primary); border: 1px solid #999;
+    padding: 6px 10px; width: 100%; margin-top: 6px;
+  }
+  .btn-danger {
+    background: #b0413e; color: #fff; border: none; padding: 6px 10px;
+  }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; margin-top: 6px; }
+
+  #selected-info { font-size: 12px; line-height: 1.6; }
+  #selected-info .empty { color: var(--text-muted); font-style: italic; }
+
+  .hint-list { font-size: 11px; color: var(--text-muted); line-height: 1.7; margin: 0; padding-left: 16px; }
+
+  #spot-count { font-size: 12px; color: var(--text-muted); }
+
+  /* ---------- Canvas area ---------- */
+  #canvas-wrap {
+    flex: 1;
+    position: relative;
+    background: #dde6ee;
+    overflow: hidden;
+  }
+  #canvas-container {
+    width: 100%; height: 100%;
+    background: #fbfcfb;
+  }
+
+  #toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--brand-blue-dark); color: #fff; padding: 8px 16px; border-radius: 4px;
+    font-size: 13px; display: none; z-index: 3000;
+  }
+
+  /* ---------- Modals (export JSON / add row) ---------- */
+  #export-modal-overlay, #row-modal-overlay {
+    display: none;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    align-items: center; justify-content: center; z-index: 2000;
+  }
+  #export-modal-overlay.active, #row-modal-overlay.active { display: flex; }
+  #export-modal, #row-modal {
+    background: #fff; border: 1.5px solid var(--card-border); border-radius: 4px;
+    width: 480px; max-width: 90vw; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  #row-modal { width: 320px; }
+  #export-modal .modal-title, #row-modal .modal-title {
+    font-weight: 700; padding: 12px 14px; border-bottom: 1.5px solid var(--card-border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  #export-modal .modal-title span.close, #row-modal .modal-title span.close {
+    cursor: pointer; font-weight: 400; color: var(--text-muted);
+  }
+  #export-modal .modal-body, #row-modal .modal-body { padding: 14px; }
+  #export-modal textarea {
+    width: 100%; height: 260px; box-sizing: border-box;
+    font-family: "SF Mono", Consolas, monospace; font-size: 12px;
+    border: 1px solid #999; border-radius: 3px; padding: 8px; resize: vertical;
+  }
+  #export-modal .modal-footer, #row-modal .modal-footer {
+    padding: 12px 14px; border-top: 1px solid #ddd;
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+  #export-modal .modal-footer button, #row-modal .modal-footer button { width: auto; padding: 7px 14px; }
+</style>
+</head>
+<body>
+
+<div id="top-accent"></div>
+<header id="app-header">
+  <div class="label" id="canvas-header-label">Lot Designer</div>
+  <a href="#" id="change-lot-link" style="display:none;">Change lot</a>
+  <a href="/admin.html">Admin panel</a>
+  <a href="/">Driver dashboard</a>
+  <span class="spacer"></span>
+  <span id="zoom-label">100%</span>
+</header>
+
+<!-- ==================== Screen 1: pick a lot ==================== -->
+<div id="lot-picker-screen">
+  <div class="picker-wrap">
+    <h2>Choose a lot to edit</h2>
+    <p class="picker-hint">
+      Pick a lot to load its saved spots into the canvas, or create a new one below.
+    </p>
+    <div id="lot-list"></div>
+    <div id="lot-list-empty">No lots yet — create one below.</div>
+    <button class="btn-secondary" id="blank-canvas-btn">Start a blank canvas (no lot, not saveable)</button>
+
+    <div class="panel" style="margin-top:24px;">
+      <div class="panel-title">Create a new lot</div>
+      <div class="panel-body">
+        <label class="field-label">Lot ID</label>
+        <input type="text" id="new-lot-id" placeholder="LOT-NORTH">
+        <label class="field-label">Name</label>
+        <input type="text" id="new-lot-name" placeholder="North Campus Lot">
+        <label class="field-label">Entrance latitude</label>
+        <input type="number" step="any" id="new-lot-lat">
+        <label class="field-label">Entrance longitude</label>
+        <input type="number" step="any" id="new-lot-lng">
+        <button class="btn-primary" id="create-lot-btn">Create lot</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Screen 2: the canvas editor ==================== -->
+<div id="layout">
+  <aside id="sidebar">
+
+    <div id="preview-note">
+      Editing here is fully local (fast, and undoable) until you hit <strong>Save Layout</strong> — that's
+      the one action that talks to the backend, syncing every add/move/delete for this lot in one go.
+      Positions are free-form (no grid snapping to a tilemap; spots snap to <em>each other</em> while
+      dragging instead). Once a spot has been saved, its panel gets a Hardware section to wire it to a
+      node + sensor pin.
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Toolbox</div>
+      <div class="panel-body">
+        <button class="btn-primary" id="add-spot-btn">+ Add Parking Spot</button>
+        <button class="btn-secondary" id="add-row-btn">+ Add Row of Spots…</button>
+        <div class="btn-row">
+          <button class="btn-secondary" id="copy-btn">Copy</button>
+          <button class="btn-secondary" id="paste-btn">Paste</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn-secondary" id="undo-btn">Undo</button>
+          <button class="btn-secondary" id="redo-btn">Redo</button>
+        </div>
+        <button class="btn-primary" id="save-layout-btn" style="margin-top:10px;">Save Layout</button>
+        <button class="btn-secondary" id="export-btn">Export JSON</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">View</div>
+      <div class="panel-body">
+        <div class="btn-row">
+          <button class="btn-secondary" id="zoom-out-btn">−</button>
+          <button class="btn-secondary" id="zoom-reset-btn">Reset</button>
+          <button class="btn-secondary" id="zoom-in-btn">+</button>
+        </div>
+        <ul class="hint-list" style="margin-top:10px;">
+          <li>Scroll to zoom (centered on cursor)</li>
+          <li>Drag empty canvas to pan</li>
+          <li>Click a spot/row/group to select just it</li>
+          <li><strong>Ctrl/Cmd+Click</strong> to add or remove items from the selection</li>
+          <li>Drag any selected item to move the whole selection together — it snaps into line with nearby items</li>
+          <li>Drag the rotation handle above a selection to rotate it as one rigid unit</li>
+          <li>Ctrl/Cmd+C / Ctrl/Cmd+V to copy/paste; Ctrl/Cmd+G to group</li>
+          <li>Ctrl/Cmd+Z to undo, Ctrl/Cmd+Shift+Z (or Ctrl/Cmd+Y) to redo</li>
+          <li>Delete / Backspace removes the current selection</li>
+          <li><strong>Save Layout</strong> pushes every change to the backend for this lot</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Selected</div>
+      <div class="panel-body" id="selected-info">
+        <span class="empty">Click a spot to select it</span>
+      </div>
+    </div>
+
+    <div id="spot-count">0 spots</div>
+
+  </aside>
+
+  <div id="canvas-wrap">
+    <div id="canvas-container"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ==================== Export JSON modal ==================== -->
+<div id="export-modal-overlay">
+  <div id="export-modal">
+    <div class="modal-title">
+      Layout JSON
+      <span class="close" id="export-modal-close">✕</span>
+    </div>
+    <div class="modal-body">
+      <textarea id="export-textarea" readonly></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" style="width:auto;" id="copy-export-btn">Copy to clipboard</button>
+      <button class="btn-primary" style="width:auto;" id="download-export-btn">Download .json</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Add Row of Spots modal ==================== -->
+<div id="row-modal-overlay">
+  <div id="row-modal">
+    <div class="modal-title">
+      Add row of spots
+      <span class="close" id="row-modal-close">✕</span>
+    </div>
+    <div class="modal-body">
+      <label class="field-label">Number of spots</label>
+      <input type="number" id="row-count" min="2" max="60" value="4">
+      <label class="field-label">Gap between spots (px, world units)</label>
+      <input type="number" id="row-gap" min="0" max="400" value="10">
+      <p style="font-size:11px; color:var(--text-muted); margin:0;">
+        Spots are created already perfectly lined up and evenly spaced, glued together as one
+        unit — dragging or rotating any one of them moves/rotates the whole row.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" style="width:auto;" id="row-modal-cancel-btn">Cancel</button>
+      <button class="btn-primary" style="width:auto;" id="row-modal-create-btn">Create</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/konva@9/konva.min.js"></script>
+
+<script>
+  // ================== Config ==================
+  const API_BASE = `${window.location.protocol}//${window.location.host}`;
+  const SPOT_W = 50;
+  const SPOT_H = 90;
+  const MIN_SCALE = 0.2;
+  const MAX_SCALE = 4;
+  const SNAP_THRESHOLD_PX = 6; // screen pixels, converted to world units by current zoom
+
+  async function apiCall(path, method, body) {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (!res.ok) {
+      // Errors are JSON: {"error": code, "message": text}.
+      const text = await res.text();
+      let msg = text;
+      try { msg = JSON.parse(text).message || text; } catch {}
+      throw new Error(msg || `${method} ${path} failed (${res.status})`);
+    }
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  // ================== Lot picker (screen 1) ==================
+  let currentLot = null;          // { lotId, name, entranceLat, entranceLng } or null for a blank/untitled canvas
+  let persistedSpotNums = new Set(); // spotNums (integers) known to exist on the backend for the open lot
+  let nodesList = [];              // cached GET /api/admin/nodes, for the hardware dropdown
+
+  async function loadLotPicker() {
+    const list = document.getElementById("lot-list");
+    const empty = document.getElementById("lot-list-empty");
+    list.innerHTML = "";
+    empty.style.display = "none";
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/lots`);
+      const lots = await res.json();
+      if (!lots.length) {
+        empty.style.display = "block";
+        return;
+      }
+      list.innerHTML = lots.map((l) => `
+        <div class="lot-card" data-lot-id="${l.lotId}">
+          <span class="lot-card-id">${l.lotId}</span>
+          <span class="lot-card-name">${l.name || ""}</span>
+          <span class="lot-card-grid">${l.entranceLat}, ${l.entranceLng}</span>
+          <button type="button" class="lot-card-delete" data-lot-id="${l.lotId}" title="Delete lot">✕</button>
+        </div>
+      `).join("");
+      list.querySelectorAll(".lot-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const lot = lots.find((l) => l.lotId === card.dataset.lotId);
+          openCanvasForLot(lot);
+        });
+      });
+      list.querySelectorAll(".lot-card-delete").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteLot(btn.dataset.lotId);
+        });
+      });
+    } catch (err) {
+      list.innerHTML = `<span class="empty" style="color:var(--text-muted);">Could not load lots — is the backend running?</span>`;
+    }
+  }
+
+  async function deleteLot(lotId) {
+    if (!confirm(`Delete lot ${lotId}? This cannot be undone.`)) return;
+    try {
+      await apiCall(`/api/admin/lots/${lotId}`, "DELETE");
+      showToast(`Deleted lot ${lotId}`);
+      loadLotPicker();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  document.getElementById("create-lot-btn").addEventListener("click", async () => {
+    const body = {
+      lotId: document.getElementById("new-lot-id").value.trim(),
+      name: document.getElementById("new-lot-name").value.trim(),
+      entranceLat: parseFloat(document.getElementById("new-lot-lat").value),
+      entranceLng: parseFloat(document.getElementById("new-lot-lng").value)
+    };
+    if (!body.lotId || isNaN(body.entranceLat) || isNaN(body.entranceLng)) {
+      showToast("Lot ID and entrance coordinates are required", true);
+      return;
+    }
+    try {
+      const created = await apiCall("/api/admin/lots", "POST", body);
+      showToast(`Created lot ${created.lotId}`);
+      document.getElementById("new-lot-id").value = "";
+      document.getElementById("new-lot-name").value = "";
+      document.getElementById("new-lot-lat").value = "";
+      document.getElementById("new-lot-lng").value = "";
+      await loadLotPicker();
+      openCanvasForLot(created);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  async function openCanvasForLot(lot) {
+    currentLot = lot || null;
+    clearScene();
+    undoStack = [];
+    redoStack = [];
+    document.getElementById("lot-picker-screen").style.display = "none";
+    document.getElementById("layout").style.display = "flex";
+    document.getElementById("canvas-header-label").textContent = currentLot
+      ? `Lot Designer — ${currentLot.lotId}${currentLot.name ? " (" + currentLot.name + ")" : ""}`
+      : "Lot Designer — untitled (not saveable)";
+    document.getElementById("change-lot-link").style.display = "inline-block";
+    document.getElementById("zoom-label").style.visibility = "visible";
+    syncStageSize();
+
+    loadNodesList(); // fire and forget — hardware dropdown just waits on nodesList being populated by the time it's opened
+
+    if (currentLot) {
+      try {
+        await loadSpotsForLot(currentLot.lotId);
+      } catch (err) {
+        showToast("Could not load existing spots for this lot", true);
+      }
+    } else {
+      persistedSpotNums = new Set();
+    }
+    renderSelectedPanel();
+  }
+
+  async function loadNodesList() {
+    try {
+      nodesList = await apiCall("/api/admin/nodes", "GET");
+    } catch (err) {
+      nodesList = [];
+    }
+  }
+
+  // Pulls this lot's already-saved spots and stamps them into the local
+  // scene as standalone spots (the backend has no concept of the
+  // rows/groups the canvas uses — those are purely a local editing
+  // convenience, reconstructible by re-selecting and re-grouping).
+  async function loadSpotsForLot(lotId) {
+    const all = await apiCall("/api/admin/spots", "GET");
+    const spots = all.filter((s) => s.parkingLot && s.parkingLot.lotId === lotId);
+    console.log("[loadSpotsForLot]", { lotId, totalSpotsOnBackend: all.length, matchedForThisLot: spots.length, all });
+    spots.forEach((s) => {
+      const node = createSpot(s.spotNum, s.x, s.y, s.rotation || 0);
+      node.setAttr("nodeId", s.hardwareNode ? s.hardwareNode.nodeId : null);
+      node.setAttr("sensorPin", s.hardwareNode ? s.sensorPin : null);
+    });
+    persistedSpotNums = new Set(spots.map((s) => s.spotNum));
+  }
+
+  function clearScene() {
+    topLevelNodes(null).forEach((n) => n.destroy());
+    clearSelection();
+    updateSpotCount();
+    layer.batchDraw();
+  }
+
+  document.getElementById("blank-canvas-btn").addEventListener("click", () => openCanvasForLot(null));
+  document.getElementById("change-lot-link").addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("layout").style.display = "none";
+    document.getElementById("lot-picker-screen").style.display = "flex";
+    document.getElementById("change-lot-link").style.display = "none";
+    document.getElementById("zoom-label").style.visibility = "hidden";
+    loadLotPicker(); // refresh in case lots changed elsewhere
+  });
+
+  // ================== Stage / layer setup ==================
+  const wrap = document.getElementById("canvas-wrap");
+
+  const stage = new Konva.Stage({
+    container: "canvas-container",
+    width: wrap.clientWidth || 800,
+    height: wrap.clientHeight || 600,
+    draggable: true // pans when the drag starts on empty canvas (not on a spot)
+  });
+
+  const layer = new Konva.Layer();
+  stage.add(layer);
+
+  // Dedicated top layer for transient alignment guide lines while dragging.
+  const guideLayer = new Konva.Layer({ listening: false });
+  stage.add(guideLayer);
+
+  const transformer = new Konva.Transformer({
+    rotateEnabled: true,
+    enabledAnchors: [],       // no resize handles — fixed-size spots
+    rotationSnaps: [0, 45, 90, 135, 180, 225, 270, 315],
+    rotationSnapTolerance: 6,
+    rotateAnchorOffset: 30,
+    borderStroke: "#1a5c96",
+    borderDash: [4, 3],
+    anchorStroke: "#1a5c96",
+    anchorFill: "#fff"
+  });
+  layer.add(transformer);
+
+  function syncStageSize() {
+    stage.width(wrap.clientWidth);
+    stage.height(wrap.clientHeight);
+  }
+  window.addEventListener("resize", syncStageSize);
+
+  // ================== State ==================
+  let selection = [];        // array of top-level nodes ("spot" | "spot-array" | "spot-group") currently selected
+  let clipboardData = null;  // array of { template: Konva.Node, x, y } snapshots, from the last copy
+  let dragLastPos = null;    // { x, y } of the actively-dragged node, updated every dragmove tick
+  let undoStack = [];        // array of scene snapshots (see "Undo / redo" section below)
+  let redoStack = [];
+  let restoringHistory = false; // true while undo()/redo() is rebuilding the scene, so that
+                                 // rebuild itself doesn't get recorded as a new history entry
+  const HISTORY_LIMIT = 50;
+
+  // ================== Toast ==================
+  function showToast(msg, isError) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.background = isError ? "#b0413e" : "#103a63";
+    t.style.display = "block";
+    setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // ================== Zoom / pan ==================
+  function updateZoomLabel(scale) {
+    document.getElementById("zoom-label").textContent = `${Math.round(scale * 100)}%`;
+  }
+
+  function zoomStage(newScale, focal) {
+    newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
+    const oldScale = stage.scaleX();
+    const point = focal || { x: stage.width() / 2, y: stage.height() / 2 };
+    const worldPoint = {
+      x: (point.x - stage.x()) / oldScale,
+      y: (point.y - stage.y()) / oldScale
+    };
+    stage.scale({ x: newScale, y: newScale });
+    stage.position({
+      x: point.x - worldPoint.x * newScale,
+      y: point.y - worldPoint.y * newScale
+    });
+    stage.batchDraw();
+    updateZoomLabel(newScale);
+  }
+
+  stage.on("wheel", (e) => {
+    e.evt.preventDefault();
+    const scaleBy = 1.05;
+    const oldScale = stage.scaleX();
+    const direction = e.evt.deltaY > 0 ? -1 : 1;
+    const newScale = direction > 0 ? oldScale / scaleBy : oldScale * scaleBy;
+    zoomStage(newScale, stage.getPointerPosition());
+  });
+
+  document.getElementById("zoom-in-btn").addEventListener("click", () => zoomStage(stage.scaleX() * 1.2));
+  document.getElementById("zoom-out-btn").addEventListener("click", () => zoomStage(stage.scaleX() / 1.2));
+  document.getElementById("zoom-reset-btn").addEventListener("click", () => {
+    stage.scale({ x: 1, y: 1 });
+    stage.position({ x: 0, y: 0 });
+    stage.batchDraw();
+    updateZoomLabel(1);
+  });
+
+  // Clicking truly empty canvas clears the selection, unless Ctrl/Cmd is
+  // held (in which case it's a no-op, matching normal multi-select UX).
+  stage.on("click tap", (e) => {
+    if (e.target !== stage) return;
+    const ctrlOrCmd = e.evt.ctrlKey || e.evt.metaKey;
+    if (!ctrlOrCmd) clearSelection();
+  });
+
+  function viewportCenterWorld() {
+    const scale = stage.scaleX();
+    return {
+      x: (stage.width() / 2 - stage.x()) / scale,
+      y: (stage.height() / 2 - stage.y()) / scale
+    };
+  }
+
+  function normalizeAngle(a) {
+    return ((a % 360) + 360) % 360;
+  }
+
+  // World-space position/rotation of a node relative to `layer`, composing
+  // every ancestor transform (so a spot nested inside a row/group reports
+  // its true canvas position/rotation, not its offset relative to its
+  // parent). Transform#decompose()'s rotation respects Konva.angleDeg
+  // (true by default, same as node.rotation() everywhere else here), so
+  // it's already in degrees — no radian conversion needed.
+  function worldTransform(node) {
+    const d = node.getAbsoluteTransform(layer).decompose();
+    return { x: d.x, y: d.y, rotation: d.rotation };
+  }
+
+  // ================== Spot number sequencing ==================
+  // Mirrors the backend's integer spotNum convention (see
+  // AdminController#generateNextSpotNum) so numbers produced here are
+  // already valid once this tool is wired to the real admin API. The
+  // "spotNum" attr on a spot node is always a Number, never a string, so
+  // it compares equal (===) to what the backend sends back.
+  function nextSpotNum() {
+    let max = 0;
+    layer.find(".spot").forEach((n) => {
+      const num = parseInt(n.getAttr("spotNum"), 10);
+      if (!isNaN(num) && num > max) max = num;
+    });
+    return max + 1;
+  }
+
+  // Assigns fresh sequential ids to every leaf spot under `root` (root
+  // included, if it's itself a leaf spot), and clears any hardware
+  // assignment carried over from clone() — a freshly-renumbered spot is
+  // by definition not yet saved, so it can't already be wired to a node
+  // (which would also collide with that node/pin's uniqueness on the
+  // backend). Must be called while `root` is NOT yet attached under
+  // `layer`, so the existing-id scan doesn't see (and collide with)
+  // root's own not-yet-renumbered ids.
+  function renumberSpots(root) {
+    const spots = root.name() === "spot" ? [root] : root.find(".spot");
+    let nextNumeric = 1;
+    layer.find(".spot").forEach((n) => {
+      const v = parseInt(n.getAttr("spotNum"), 10);
+      if (!isNaN(v) && v >= nextNumeric) nextNumeric = v + 1;
+    });
+    spots.forEach((s) => {
+      const id = nextNumeric++;
+      s.setAttr("spotNum", id);
+      s.setAttr("nodeId", null);
+      s.setAttr("sensorPin", null);
+      const textNode = s.findOne("Text");
+      if (textNode) textNode.text(String(id));
+    });
+  }
+
+  function updateSpotCount() {
+    const count = layer.find(".spot").length;
+    document.getElementById("spot-count").textContent = `${count} spot${count === 1 ? "" : "s"}`;
+  }
+
+  // ================== Alignment / snapping guides ==================
+  // Top-level draggable units only (individual spots inside a row/group
+  // aren't independently draggable, so they never need to be snap
+  // targets/sources on their own — the wrapper's overall bounding box is
+  // used instead).
+  function topLevelNodes(excludeNode) {
+    return layer.getChildren().filter((n) => n !== transformer && n !== excludeNode);
+  }
+
+  function applySnapping(node) {
+    guideLayer.destroyChildren();
+
+    const scale = stage.scaleX();
+    const threshold = SNAP_THRESHOLD_PX / scale;
+    const box = node.getClientRect({ relativeTo: layer });
+    const xCandidates = [box.x, box.x + box.width / 2, box.x + box.width];
+    const yCandidates = [box.y, box.y + box.height / 2, box.y + box.height];
+
+    let bestDX = null, guideX = null;
+    let bestDY = null, guideY = null;
+
+    topLevelNodes(node).forEach((other) => {
+      if (selection.includes(other)) return; // don't snap against something moving with us
+      const obox = other.getClientRect({ relativeTo: layer });
+      const oXs = [obox.x, obox.x + obox.width / 2, obox.x + obox.width];
+      const oYs = [obox.y, obox.y + obox.height / 2, obox.y + obox.height];
+
+      xCandidates.forEach((cx) => oXs.forEach((ox) => {
+        const d = ox - cx;
+        if (Math.abs(d) < threshold && (bestDX === null || Math.abs(d) < Math.abs(bestDX))) {
+          bestDX = d; guideX = ox;
+        }
+      }));
+      yCandidates.forEach((cy) => oYs.forEach((oy) => {
+        const d = oy - cy;
+        if (Math.abs(d) < threshold && (bestDY === null || Math.abs(d) < Math.abs(bestDY))) {
+          bestDY = d; guideY = oy;
+        }
+      }));
+    });
+
+    if (bestDX !== null) node.x(node.x() + bestDX);
+    if (bestDY !== null) node.y(node.y() + bestDY);
+
+    if (guideX !== null) {
+      guideLayer.add(new Konva.Line({
+        points: [guideX, -100000, guideX, 100000],
+        stroke: "#d4a017", strokeWidth: 1 / scale, dash: [4 / scale, 4 / scale]
+      }));
+    }
+    if (guideY !== null) {
+      guideLayer.add(new Konva.Line({
+        points: [-100000, guideY, 100000, guideY],
+        stroke: "#d4a017", strokeWidth: 1 / scale, dash: [4 / scale, 4 / scale]
+      }));
+    }
+    guideLayer.batchDraw();
+  }
+
+  function clearGuides() {
+    guideLayer.destroyChildren();
+    guideLayer.batchDraw();
+  }
+
+  // ================== Spot construction ==================
+  // Plain (non-interactive) visual only — reused both for standalone spots
+  // and for each child inside a row/group, where only the top-level
+  // wrapper itself is draggable/clickable (Konva walks up to the nearest
+  // draggable ancestor, so clicking/dragging a child moves the whole unit).
+  function buildSpotVisual(id) {
+    const group = new Konva.Group({ name: "spot" });
+    group.setAttr("spotNum", id);
+
+    const rect = new Konva.Rect({
+      x: -SPOT_W / 2, y: -SPOT_H / 2,
+      width: SPOT_W, height: SPOT_H,
+      fill: "#4a9b6e",
+      stroke: "rgba(0,0,0,0.35)",
+      strokeWidth: 2,
+      cornerRadius: 4
+    });
+
+    const text = new Konva.Text({
+      x: -SPOT_W / 2, y: -SPOT_H / 2,
+      width: SPOT_W, height: SPOT_H,
+      text: String(id),
+      fontSize: 15,
+      fontStyle: "700",
+      fill: "#16232f",
+      align: "center",
+      verticalAlign: "middle",
+      listening: false
+    });
+
+    group.add(rect);
+    group.add(text);
+    return group;
+  }
+
+  // Binds click/drag/transform behavior onto a top-level node (a "spot",
+  // "spot-array", or "spot-group"). Only ever called on top-level nodes —
+  // children inside a wrapper are left with no bindings of their own.
+  function attachInteractivity(node) {
+    node.draggable(true);
+
+    node.on("click tap", (e) => {
+      e.cancelBubble = true;
+      const ctrlOrCmd = e.evt.ctrlKey || e.evt.metaKey;
+      if (ctrlOrCmd) {
+        toggleInSelection(node);
+      } else {
+        setSelection([node]);
+      }
+    });
+
+    node.on("dragstart", () => {
+      if (!selection.includes(node)) setSelection([node]);
+      pushHistory(); // one history entry per drag gesture, not per dragmove frame
+      dragLastPos = { x: node.x(), y: node.y() };
+    });
+
+    node.on("dragmove", () => {
+      const before = dragLastPos || { x: node.x(), y: node.y() };
+      applySnapping(node); // may further adjust node.x()/y()
+      const dx = node.x() - before.x;
+      const dy = node.y() - before.y;
+      if (selection.length > 1 && selection.includes(node)) {
+        selection.forEach((n) => {
+          if (n !== node) n.position({ x: n.x() + dx, y: n.y() + dy });
+        });
+      }
+      dragLastPos = { x: node.x(), y: node.y() };
+      if (selection.length === 1 && selection[0] === node) updateSelectedPanelValues();
+      layer.batchDraw();
+    });
+
+    node.on("dragend", () => { clearGuides(); dragLastPos = null; });
+    node.on("transformstart", () => pushHistory()); // one entry per rotate gesture
+    node.on("transform", () => { if (selection.length === 1 && selection[0] === node) updateSelectedPanelValues(); });
+  }
+
+  // ================== Undo / redo ==================
+  // The scene graph (spots/rows/groups, arbitrarily nested) is snapshotted
+  // as plain serializable data rather than storing live Konva nodes —
+  // simpler and avoids any node-reuse hazards across repeated undo/redo.
+  function serializeNode(n) {
+    if (n.name() === "spot") {
+      return {
+        kind: "spot", id: n.getAttr("spotNum"), x: n.x(), y: n.y(), rotation: n.rotation(),
+        // carried through undo/redo (restoreScene rebuilds nodes from
+        // scratch) so the Hardware panel doesn't appear to forget an
+        // assignment that's still correct on the backend
+        nodeId: n.getAttr("nodeId") ?? null, sensorPin: n.getAttr("sensorPin") ?? null
+      };
+    }
+    return {
+      kind: n.name(), // "spot-array" | "spot-group"
+      x: n.x(), y: n.y(), rotation: n.rotation(),
+      children: n.getChildren().map(serializeNode)
+    };
+  }
+
+  function serializeScene() {
+    return topLevelNodes(null).map(serializeNode);
+  }
+
+  function buildFromSnapshot(data) {
+    if (data.kind === "spot") {
+      const g = buildSpotVisual(data.id);
+      g.position({ x: data.x, y: data.y });
+      g.rotation(data.rotation);
+      g.setAttr("nodeId", data.nodeId ?? null);
+      g.setAttr("sensorPin", data.sensorPin ?? null);
+      return g;
+    }
+    const wrapper = new Konva.Group({ x: data.x, y: data.y, rotation: data.rotation, name: data.kind });
+    data.children.forEach((childData) => wrapper.add(buildFromSnapshot(childData)));
+    return wrapper;
+  }
+
+  function restoreScene(snapshot) {
+    topLevelNodes(null).forEach((n) => n.destroy());
+    snapshot.forEach((data) => {
+      const node = buildFromSnapshot(data);
+      attachInteractivity(node);
+      layer.add(node);
+    });
+    clearSelection();
+    updateSpotCount();
+    layer.batchDraw();
+  }
+
+  function pushHistory() {
+    if (restoringHistory) return;
+    undoStack.push(serializeScene());
+    if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+    redoStack = []; // a fresh action invalidates whatever redo branch existed
+  }
+
+  function undo() {
+    if (!undoStack.length) {
+      showToast("Nothing to undo", true);
+      return;
+    }
+    redoStack.push(serializeScene());
+    const snapshot = undoStack.pop();
+    restoringHistory = true;
+    restoreScene(snapshot);
+    restoringHistory = false;
+    showToast("Undid last change");
+    if (currentLot) syncLayoutToBackend();
+  }
+
+  function redo() {
+    if (!redoStack.length) {
+      showToast("Nothing to redo", true);
+      return;
+    }
+    undoStack.push(serializeScene());
+    const snapshot = redoStack.pop();
+    restoringHistory = true;
+    restoreScene(snapshot);
+    restoringHistory = false;
+    showToast("Redid change");
+    if (currentLot) syncLayoutToBackend();
+  }
+
+  // ================== Backend sync ("Save Layout") ==================
+  // The one place that talks to the backend for spot data: diffs the
+  // local scene's flattened leaf spots against what the backend currently
+  // has for this lot, and POSTs/PUTs/DELETEs to reconcile. Also the
+  // function undo()/redo() call automatically, so backend state can't
+  // silently drift from whatever a local history step just changed.
+  let syncInFlight = false; // guards against two syncs racing (e.g. a manual Save
+                             // still running when undo/redo fires its own auto-sync),
+                             // which could otherwise let one's DELETE remove a spot
+                             // the other's PUT is about to touch ("Unknown spot")
+
+  async function syncLayoutToBackend() {
+    if (!currentLot) {
+      showToast("Pick or create a real lot to save (not a blank canvas)", true);
+      return;
+    }
+    if (syncInFlight) {
+      showToast("A save is already in progress", true);
+      return;
+    }
+    syncInFlight = true;
+    document.getElementById("save-layout-btn").disabled = true;
+
+    try {
+      const localSpots = layer.find(".spot").map((n) => {
+        const t = worldTransform(n);
+        return { spotNum: n.getAttr("spotNum"), x: round2(t.x), y: round2(t.y), rotation: round2(normalizeAngle(t.rotation)) };
+      });
+
+      let backendSpots;
+      try {
+        const all = await apiCall("/api/admin/spots", "GET");
+        backendSpots = all.filter((s) => s.parkingLot && s.parkingLot.lotId === currentLot.lotId);
+      } catch (err) {
+        showToast("Could not reach backend to save", true);
+        return;
+      }
+
+      const localIds = new Set(localSpots.map((s) => s.spotNum));
+      let added = 0, moved = 0, removed = 0;
+      const failedIds = [];
+      const reassignments = []; // [oldId, newId] — only non-empty on a genuine same-lot concurrent-creation race
+
+      for (const spot of localSpots) {
+        const existing = backendSpots.find((s) => s.spotNum === spot.spotNum);
+        try {
+          if (!existing) {
+            let created;
+            try {
+              created = await apiCall("/api/admin/spots", "POST", {
+                spotNum: spot.spotNum, lotId: currentLot.lotId, x: spot.x, y: spot.y, rotation: spot.rotation
+              });
+            } catch (err) {
+              // spotNum only needs to be unique WITHIN a lot (enforced by the
+              // backend's composite lot+spotNum key), so this can only fire
+              // if something else created the same id in this same lot
+              // between our GET above and this POST — a rare concurrent-
+              // edit race, not a routine case. Fall back to letting the
+              // backend assign a fresh id for this lot instead of failing.
+              if (!err.message.includes("already exists")) throw err;
+              created = await apiCall("/api/admin/spots", "POST", {
+                lotId: currentLot.lotId, x: spot.x, y: spot.y, rotation: spot.rotation
+              });
+            }
+            if (created.spotNum !== spot.spotNum) {
+              reassignments.push([spot.spotNum, created.spotNum]);
+              localIds.delete(spot.spotNum);
+              localIds.add(created.spotNum);
+              const node = layer.find(".spot").find((n) => n.getAttr("spotNum") === spot.spotNum);
+              if (node) {
+                node.setAttr("spotNum", created.spotNum);
+                const textNode = node.findOne("Text");
+                if (textNode) textNode.text(String(created.spotNum));
+              }
+            }
+            added++;
+          } else if (existing.x !== spot.x || existing.y !== spot.y || existing.rotation !== spot.rotation) {
+            await apiCall(`/api/admin/lots/${currentLot.lotId}/spots/${spot.spotNum}`, "PUT", { x: spot.x, y: spot.y, rotation: spot.rotation });
+            moved++;
+          }
+        } catch (err) {
+          failedIds.push(`${spot.spotNum} (${err.message})`);
+        }
+      }
+
+      for (const s of backendSpots) {
+        if (!localIds.has(s.spotNum)) {
+          try {
+            await apiCall(`/api/admin/lots/${currentLot.lotId}/spots/${s.spotNum}`, "DELETE");
+            removed++;
+          } catch (err) {
+            failedIds.push(`${s.spotNum} (${err.message})`);
+          }
+        }
+      }
+
+      persistedSpotNums = new Set(localIds);
+      renderSelectedPanel(); // a selected spot's Hardware section may now be unlocked
+
+      console.log("[syncLayoutToBackend]", {
+        lot: currentLot.lotId,
+        localCount: localSpots.length,
+        backendCountBefore: backendSpots.length,
+        added, moved, removed,
+        reassignments, // non-empty here means a real id collision fallback fired — see the comment above
+        failedIds
+      });
+
+      if (failedIds.length) {
+        showToast(`Saved with errors on: ${failedIds.join(", ")}`, true);
+      } else if (reassignments.length) {
+        showToast(`Saved, but ${reassignments.length} id(s) collided and were reassigned: ${reassignments.map(([o, n]) => `${o}→${n}`).join(", ")}`, true);
+      } else if (added || moved || removed) {
+        showToast(`Saved: ${added} added, ${moved} moved, ${removed} removed`);
+      } else {
+        showToast("Already up to date");
+      }
+    } finally {
+      syncInFlight = false;
+      document.getElementById("save-layout-btn").disabled = false;
+    }
+  }
+
+  document.getElementById("save-layout-btn").addEventListener("click", syncLayoutToBackend);
+
+  async function setHardware(node, spotNum) {
+    // The backend's PUT only sets a field when it's present and non-null
+    // (a partial-update pattern, not "null clears it") — so there's no
+    // way to unassign hardware through this call; both fields are
+    // required together, same as the admin panel's own hardware form.
+    const nodeId = document.getElementById("hw-node").value;
+    const pin = parseInt(document.getElementById("hw-pin").value, 10);
+    if (!nodeId || isNaN(pin)) {
+      showToast("Pick a node and enter a numeric pin", true);
+      return;
+    }
+    try {
+      await apiCall(`/api/admin/lots/${currentLot.lotId}/spots/${spotNum}`, "PUT", { nodeId, sensorPin: pin });
+      node.setAttr("nodeId", nodeId);
+      node.setAttr("sensorPin", pin);
+      showToast(`Hardware set for spot ${spotNum}`);
+      renderSelectedPanel();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  function createSpot(id, x, y, rotation) {
+    const group = buildSpotVisual(id);
+    group.position({ x, y });
+    group.rotation(rotation || 0);
+    attachInteractivity(group);
+    layer.add(group);
+    updateSpotCount();
+    return group;
+  }
+
+  // A row of `count` spots, evenly spaced by `gap` world units, glued
+  // together under one wrapper group — moving/rotating the wrapper moves
+  // every spot in the row together, rigidly, since they're its children.
+  function createSpotArray(count, gap, center) {
+    const totalWidth = count * SPOT_W + (count - 1) * gap;
+    const wrapper = new Konva.Group({ x: center.x, y: center.y, rotation: 0, name: "spot-array" });
+
+    let nextNumeric = 1;
+    layer.find(".spot").forEach((n) => {
+      const v = parseInt(n.getAttr("spotNum"), 10);
+      if (!isNaN(v) && v >= nextNumeric) nextNumeric = v + 1;
+    });
+
+    for (let i = 0; i < count; i++) {
+      const id = nextNumeric++;
+      const child = buildSpotVisual(id);
+      child.position({ x: -totalWidth / 2 + SPOT_W / 2 + i * (SPOT_W + gap), y: 0 });
+      wrapper.add(child);
+    }
+
+    attachInteractivity(wrapper);
+    layer.add(wrapper);
+    updateSpotCount();
+    return wrapper;
+  }
+
+  document.getElementById("add-spot-btn").addEventListener("click", () => {
+    pushHistory();
+    const id = nextSpotNum();
+    const center = viewportCenterWorld();
+    // small scatter so repeated clicks don't stack exactly on top of each other
+    const jitter = (Math.random() - 0.5) * 30;
+    const node = createSpot(id, center.x + jitter, center.y + jitter, 0);
+    setSelection([node]);
+    showToast(`Added spot ${id}`);
+  });
+
+  // ---- Add row modal ----
+  document.getElementById("add-row-btn").addEventListener("click", () => {
+    document.getElementById("row-modal-overlay").classList.add("active");
+  });
+  document.getElementById("row-modal-close").addEventListener("click", closeRowModal);
+  document.getElementById("row-modal-cancel-btn").addEventListener("click", closeRowModal);
+  document.getElementById("row-modal-create-btn").addEventListener("click", confirmCreateRow);
+
+  function closeRowModal() {
+    document.getElementById("row-modal-overlay").classList.remove("active");
+  }
+
+  function confirmCreateRow() {
+    pushHistory();
+    const count = Math.max(2, Math.min(60, parseInt(document.getElementById("row-count").value, 10) || 2));
+    const gap = Math.max(0, Math.min(400, parseInt(document.getElementById("row-gap").value, 10) || 0));
+    const node = createSpotArray(count, gap, viewportCenterWorld());
+    setSelection([node]);
+    closeRowModal();
+    showToast(`Added a row of ${count} spots`);
+  }
+
+  // ================== Selection (supports Ctrl/Cmd+Click multi-select) ==================
+  function setSelection(nodes) {
+    selection = nodes.slice();
+    transformer.nodes(selection);
+    transformer.moveToTop(); // keep handles above every spot, including ones added after this selection
+    layer.batchDraw();
+    renderSelectedPanel();
+  }
+
+  function clearSelection() {
+    setSelection([]);
+  }
+
+  function toggleInSelection(node) {
+    const idx = selection.indexOf(node);
+    if (idx === -1) {
+      setSelection([...selection, node]);
+    } else {
+      const next = selection.slice();
+      next.splice(idx, 1);
+      setSelection(next);
+    }
+  }
+
+  function kindLabel(node) {
+    if (node.name() === "spot-array") return "Row";
+    if (node.name() === "spot-group") return "Group";
+    return "Spot";
+  }
+
+  function renderSelectedPanel() {
+    const panel = document.getElementById("selected-info");
+
+    if (selection.length === 0) {
+      panel.innerHTML = `<span class="empty">Click a spot to select it. Ctrl/Cmd+Click to select several.</span>`;
+      return;
+    }
+
+    if (selection.length > 1) {
+      panel.innerHTML = `
+        <strong>${selection.length} items selected</strong>
+        <div style="font-size:11.5px; color:var(--text-muted); margin:6px 0;">
+          Ctrl/Cmd+Click more to add, or an already-selected item to remove it.
+        </div>
+        <button class="btn-primary" id="group-btn">Group selected</button>
+        <button class="btn-danger" id="delete-btn" style="margin-top:6px; width:100%;">Delete selected</button>
+      `;
+      document.getElementById("group-btn").addEventListener("click", groupSelection);
+      document.getElementById("delete-btn").addEventListener("click", deleteSelected);
+      return;
+    }
+
+    const node = selection[0];
+    if (node.name() === "spot") {
+      const id = node.getAttr("spotNum");
+      const saved = persistedSpotNums.has(id);
+      // Once a spot is saved, its id is the backend's primary key — the
+      // API has no rename endpoint, so renaming stops being offered
+      // (a rename after save would just create a new id on next sync
+      // rather than actually renaming anything).
+      const idBlock = saved
+        ? `<strong>Spot ${id}</strong>`
+        : `
+          <label class="field-label">Spot number</label>
+          <input type="number" min="0" step="1" id="rename-input" value="${id}">
+          <button class="btn-secondary" id="rename-btn">Rename</button>
+        `;
+      const hwNode = node.getAttr("nodeId");
+      const hwPin = node.getAttr("sensorPin");
+      const hardwareBlock = saved
+        ? `
+          <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #ccc;">
+            <strong style="font-size:12px;">Hardware</strong>
+            ${hwNode ? `<div style="font-size:11px; color:var(--text-muted); margin:2px 0 6px;">Currently: ${hwNode} / pin ${hwPin}</div>` : ""}
+            <label class="field-label">Node</label>
+            <select id="hw-node"></select>
+            <label class="field-label">Sensor pin</label>
+            <input type="number" id="hw-pin" value="${hwPin ?? ""}">
+            <button class="btn-secondary" id="set-hw-btn">Set hardware</button>
+          </div>
+        `
+        : `
+          <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #ccc; font-size:11px; color:var(--text-muted);">
+            Save the layout first to assign hardware.
+          </div>
+        `;
+      panel.innerHTML = `
+        ${idBlock}
+        <div style="margin-top:10px; font-size:12px; color:var(--text-muted);">
+          x: <span id="info-x"></span>&nbsp; y: <span id="info-y"></span><br>
+          rotation: <span id="info-rot"></span>°
+        </div>
+        ${hardwareBlock}
+        <button class="btn-danger" id="delete-btn" style="margin-top:10px; width:100%;">Delete spot</button>
+      `;
+      if (!saved) {
+        document.getElementById("rename-btn").addEventListener("click", renameSelected);
+      } else {
+        const select = document.getElementById("hw-node");
+        select.innerHTML = `<option value="">— none —</option>` +
+          nodesList.map((n) => `<option value="${n.nodeId}" ${n.nodeId === hwNode ? "selected" : ""}>${n.nodeId}</option>`).join("");
+        document.getElementById("set-hw-btn").addEventListener("click", () => setHardware(node, id));
+      }
+      document.getElementById("delete-btn").addEventListener("click", deleteSelected);
+    } else {
+      const label = kindLabel(node);
+      const ids = node.find(".spot").map((c) => c.getAttr("spotNum")).join(", ");
+      panel.innerHTML = `
+        <strong>${label} of ${node.find(".spot").length} spots</strong>
+        <div style="margin:6px 0; font-size:11.5px; color:var(--text-muted); word-break:break-word;">IDs: ${ids}</div>
+        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">
+          x: <span id="info-x"></span>&nbsp; y: <span id="info-y"></span><br>
+          rotation: <span id="info-rot"></span>°
+        </div>
+        <button class="btn-secondary" id="ungroup-btn">Ungroup</button>
+        <button class="btn-danger" id="delete-btn" style="margin-top:6px; width:100%;">Delete ${label.toLowerCase()}</button>
+      `;
+      document.getElementById("ungroup-btn").addEventListener("click", ungroupSelected);
+      document.getElementById("delete-btn").addEventListener("click", deleteSelected);
+    }
+    updateSelectedPanelValues();
+  }
+
+  function updateSelectedPanelValues() {
+    if (selection.length !== 1) return;
+    const node = selection[0];
+    const xEl = document.getElementById("info-x");
+    if (!xEl) return; // panel not currently showing selection details
+    xEl.textContent = node.x().toFixed(1);
+    document.getElementById("info-y").textContent = node.y().toFixed(1);
+    document.getElementById("info-rot").textContent = normalizeAngle(node.rotation()).toFixed(1);
+  }
+
+  function renameSelected() {
+    if (selection.length !== 1 || selection[0].name() !== "spot") return;
+    const node = selection[0];
+    const input = document.getElementById("rename-input");
+    const raw = input.value.trim();
+    if (!/^\d+$/.test(raw)) {
+      showToast("Spot number must be a whole number", true);
+      return;
+    }
+    const newId = parseInt(raw, 10);
+    const clash = layer.find(".spot").some((n) => n !== node && n.getAttr("spotNum") === newId);
+    if (clash) {
+      showToast(`Spot ${newId} already exists`, true);
+      return;
+    }
+    pushHistory();
+    node.setAttr("spotNum", newId);
+    node.findOne("Text").text(String(newId));
+    layer.batchDraw();
+    renderSelectedPanel();
+    showToast(`Renamed to spot ${newId}`);
+  }
+
+  function deleteSelected() {
+    if (!selection.length) return;
+    pushHistory();
+    const count = selection.length;
+    const label = count === 1
+      ? (selection[0].name() === "spot" ? `spot ${selection[0].getAttr("spotNum")}` : `${kindLabel(selection[0]).toLowerCase()} of ${selection[0].find(".spot").length} spots`)
+      : `${count} items`;
+    selection.forEach((n) => n.destroy());
+    clearSelection();
+    layer.batchDraw();
+    updateSpotCount();
+    showToast(`Deleted ${label}`);
+  }
+
+  // Combines the current multi-selection (2+ top-level items — spots,
+  // rows, or other groups) into one new wrapper group. Each item keeps
+  // its exact world position/rotation, re-expressed as a local offset
+  // from the group's anchor (the average of the selected items' centers).
+  function groupSelection() {
+    if (selection.length < 2) {
+      showToast("Ctrl/Cmd+Click two or more items to group them", true);
+      return;
+    }
+    pushHistory();
+    const items = selection.slice();
+    const cx = items.reduce((sum, n) => sum + n.x(), 0) / items.length;
+    const cy = items.reduce((sum, n) => sum + n.y(), 0) / items.length;
+
+    const wrapper = new Konva.Group({ x: cx, y: cy, rotation: 0, name: "spot-group" });
+
+    items.forEach((n) => {
+      const localX = n.x() - cx;
+      const localY = n.y() - cy;
+      const rot = n.rotation();
+      n.remove();          // detach from layer
+      n.off();             // strip its own top-level click/drag bindings — it's a child now
+      n.draggable(false);  // .off() only removes listeners, not this flag — without it, Konva
+                            // still drags whichever child is under the pointer instead of the
+                            // group, since a draggable child is its own "nearest draggable ancestor"
+      n.position({ x: localX, y: localY });
+      n.rotation(rot);
+      wrapper.add(n);
+    });
+
+    attachInteractivity(wrapper);
+    layer.add(wrapper);
+    setSelection([wrapper]);
+    updateSpotCount();
+    showToast(`Grouped ${items.length} items`);
+  }
+
+  // Pops a row/group's immediate children back up to the top level, each
+  // at its resolved absolute position/rotation. A leaf spot child is
+  // rebuilt via createSpot() so it regains its own interactivity; a
+  // nested row/group child keeps its internal structure and is just
+  // reattached directly under the layer.
+  function ungroupSelected() {
+    if (selection.length !== 1) return;
+    const wrapper = selection[0];
+    const kind = wrapper.name();
+    if (kind !== "spot-array" && kind !== "spot-group") return;
+
+    pushHistory();
+    const children = wrapper.getChildren().slice();
+    const restored = children.map((child) => ({ child, t: worldTransform(child) })); // read before detaching
+    clearSelection();
+
+    const popped = restored.map(({ child, t }) => {
+      child.remove();
+      if (child.name() === "spot") {
+        return createSpot(child.getAttr("spotNum"), t.x, t.y, t.rotation);
+      }
+      child.position({ x: t.x, y: t.y });
+      child.rotation(t.rotation);
+      attachInteractivity(child);
+      layer.add(child);
+      return child;
+    });
+
+    wrapper.destroy();
+    updateSpotCount();
+    layer.batchDraw();
+    setSelection(popped);
+    showToast(kind === "spot-array" ? "Row ungrouped" : "Group ungrouped");
+  }
+
+  // ================== Copy / paste ==================
+  // Works uniformly on a single spot, a row, a group, or a whole
+  // multi-selection: each selected top-level node is snapshotted via
+  // Konva's own clone() (deep — structure, attrs, and children, but not
+  // event bindings — verified against Konva's source). Paste re-clones
+  // that snapshot (so repeated pastes don't share nodes), strips any
+  // listeners clone() *did* copy (Konva only excludes its own internal
+  // ones, not ours), rebinds interactivity fresh, and renumbers every
+  // leaf spot id to stay unique.
+  function copySelected() {
+    if (!selection.length) {
+      showToast("Select something first (Ctrl/Cmd+Click for several)", true);
+      return;
+    }
+    clipboardData = selection.map((n) => ({ template: n.clone(), x: n.x(), y: n.y() }));
+    showToast(selection.length === 1 ? "Copied" : `Copied ${selection.length} items`);
+  }
+
+  function stripListenersDeep(node) {
+    node.off();
+    if (typeof node.getChildren === "function") {
+      node.getChildren().forEach(stripListenersDeep);
+    }
+  }
+
+  function pasteClipboard() {
+    if (!clipboardData || !clipboardData.length) {
+      showToast("Nothing copied yet", true);
+      return;
+    }
+    pushHistory();
+    const pasted = clipboardData.map(({ template, x, y }) => {
+      const node = template.clone();
+      stripListenersDeep(node);
+      node.position({ x: x + 30, y: y + 30 });
+      renumberSpots(node); // must happen before adding to the layer
+      attachInteractivity(node);
+      layer.add(node);
+      return node;
+    });
+    updateSpotCount();
+    setSelection(pasted);
+    showToast(pasted.length === 1 ? "Pasted" : `Pasted ${pasted.length} items`);
+  }
+
+  document.getElementById("copy-btn").addEventListener("click", copySelected);
+  document.getElementById("paste-btn").addEventListener("click", pasteClipboard);
+  document.getElementById("undo-btn").addEventListener("click", undo);
+  document.getElementById("redo-btn").addEventListener("click", redo);
+
+  // Keyboard shortcuts. Guards against firing while typing in a text
+  // field, and checks both e.key (may vary with keyboard layout) and
+  // e.code (the physical key, layout-independent) for the letter keys so
+  // a non-US layout can't silently break Ctrl/Cmd+C/V/G/Z/Y.
+  window.addEventListener("keydown", (e) => {
+    const typing = ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
+    if (typing) return;
+
+    const ctrlOrCmd = e.ctrlKey || e.metaKey;
+    const key = (e.key || "").toLowerCase();
+    const isC = e.code === "KeyC" || key === "c";
+    const isV = e.code === "KeyV" || key === "v";
+    const isG = e.code === "KeyG" || key === "g";
+    const isZ = e.code === "KeyZ" || key === "z";
+    const isY = e.code === "KeyY" || key === "y";
+
+    if (ctrlOrCmd && isZ && !e.shiftKey) {
+      e.preventDefault();
+      undo();
+    } else if ((ctrlOrCmd && isY) || (ctrlOrCmd && e.shiftKey && isZ)) {
+      e.preventDefault();
+      redo();
+    } else if (ctrlOrCmd && isC) {
+      e.preventDefault();
+      copySelected();
+    } else if (ctrlOrCmd && isV) {
+      e.preventDefault();
+      pasteClipboard();
+    } else if (ctrlOrCmd && isG) {
+      e.preventDefault();
+      groupSelection();
+    } else if ((e.key === "Delete" || e.key === "Backspace") && selection.length) {
+      e.preventDefault();
+      deleteSelected();
+    }
+  });
+
+  // ================== JSON export ==================
+  function round2(n) {
+    return Math.round(n * 100) / 100;
+  }
+
+  function exportJson() {
+    const spots = layer.find(".spot").map((n) => {
+      const t = worldTransform(n); // resolves correct world coords even for spots nested in a row/group
+      return {
+        spotNum: n.getAttr("spotNum"),
+        x: round2(t.x),
+        y: round2(t.y),
+        rotation: round2(normalizeAngle(t.rotation))
+      };
+    });
+    // x/y are each spot's center, in the same canvas world units the
+    // backend stores — this export mirrors what Save Layout sends, just
+    // as a copy-pasteable/downloadable snapshot rather than a live sync.
+    const payload = { lotId: currentLot ? currentLot.lotId : null, spots };
+    const json = JSON.stringify(payload, null, 2);
+    document.getElementById("export-textarea").value = json;
+    document.getElementById("export-modal-overlay").classList.add("active");
+  }
+
+  function closeExportModal() {
+    document.getElementById("export-modal-overlay").classList.remove("active");
+  }
+
+  document.getElementById("export-modal-close").addEventListener("click", closeExportModal);
+
+  document.getElementById("copy-export-btn").addEventListener("click", () => {
+    const text = document.getElementById("export-textarea").value;
+    navigator.clipboard.writeText(text)
+      .then(() => showToast("Copied JSON to clipboard"))
+      .catch(() => showToast("Clipboard access denied", true));
+  });
+
+  document.getElementById("download-export-btn").addEventListener("click", () => {
+    const text = document.getElementById("export-textarea").value;
+    const blob = new Blob([text], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = currentLot ? `${currentLot.lotId}-layout.json` : "lot-layout.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("export-btn").addEventListener("click", exportJson);
+
+  // ================== Boot ==================
+  updateZoomLabel(1);
+  updateSpotCount();
+  renderSelectedPanel();
+  loadLotPicker();
+</script>
+
+</body>
+</html>

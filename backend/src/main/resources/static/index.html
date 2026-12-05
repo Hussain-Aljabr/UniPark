@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Campus Parking</title>
+<link rel="icon" type="image/png" href="/logo.png">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<style>
+  :root {
+    /* Blue/white palette lifted from the IAU parking-sign logo. Status
+       colors stay their original green/amber/red — those are semantic
+       (available/pending/occupied), not brand chrome, so they're kept
+       distinct from the blue theme rather than tinted to match it. */
+    --brand-blue: #1a5c96;
+    --brand-blue-dark: #103a63;
+    --card-bg: #ffffff;
+    --card-border: #1c2c3d;
+    --page-bg: #eef3f8;
+    --text-primary: #16232f;
+    --text-muted: #5f6b78;
+    --status-available: #4a9b6e;
+    --status-pending: #d4a017;
+    --status-occupied: #b0413e;
+  }
+
+  html, body {
+    height: 100%; margin: 0;
+    font-family: system-ui, "Segoe UI", Arial, sans-serif;
+    color: var(--text-primary);
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- Woven top accent strip — blue/white, echoing the sign logo ---------- */
+  #top-accent {
+    height: 8px;
+    flex-shrink: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Cpolygon fill='%231a5c96' points='0,0 12,0 18,8 6,8'/%3E%3Cpolygon fill='%23eef3f8' points='12,0 24,0 30,8 18,8'/%3E%3Cpolygon fill='%23103a63' points='24,0 36,0 42,8 30,8'/%3E%3Cpolygon fill='%235b9bd5' points='36,0 48,0 54,8 42,8'/%3E%3Cpolygon fill='%235b9bd5' points='-12,0 0,0 6,8 -6,8'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 8px;
+  }
+
+  /* ---------- Header bar ---------- */
+  #app-header {
+    height: 48px;
+    flex-shrink: 0;
+    background: var(--brand-blue);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+  }
+
+  #header-lot-name {
+    flex: 1;
+    min-width: 0;
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #back-btn, #release-btn {
+    background: #fff;
+    border: 1.5px solid var(--card-border);
+    border-radius: 3px;
+    padding: 6px 14px;
+    font-weight: 700;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text-primary);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: none; /* shown via JS: back-btn once on the dashboard screen, release-btn only while a spot is held */
+  }
+
+  #release-btn {
+    color: #a33;
+    border-color: #a33;
+  }
+
+  /* ---------- Lot picker screen ---------- */
+  #lot-picker-screen {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 40px 20px;
+    box-sizing: border-box;
+    background: var(--page-bg);
+  }
+  .picker-wrap { max-width: 640px; width: 100%; }
+  .picker-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .picker-logo {
+    width: 40px; height: 40px; border-radius: 0; flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(26, 92, 150, 0.25);
+  }
+  .picker-header h2 { flex: 1; min-width: 0; margin: 0; font-size: 20px; }
+  .gear-btn {
+    flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+    border: 1.5px solid var(--card-border); background: var(--card-bg);
+    font-size: 16px; cursor: pointer; color: var(--text-primary);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gear-btn:hover { background: #f5f6f5; }
+  #geo-note { color: var(--text-muted); font-size: 12.5px; margin: 0 0 16px; }
+  #lot-search {
+    width: 100%; box-sizing: border-box;
+    padding: 9px 12px; margin-bottom: 16px;
+    border: 1.5px solid var(--card-border); border-radius: 3px; font-size: 14px;
+  }
+  #lot-list-empty { color: var(--text-muted); font-style: italic; font-size: 13px; display: none; }
+
+  .lot-card {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; box-sizing: border-box; text-align: left;
+    background: var(--card-bg); border: 1.5px solid var(--card-border); border-radius: 3px;
+    padding: 12px 14px; margin-bottom: 8px; cursor: pointer;
+    font-family: inherit; color: inherit;
+  }
+  .lot-card:hover { background: #f5f6f5; }
+  .lot-card, .lot-card * { user-select: none; -webkit-user-select: none; }
+  .lot-card-dot {
+    width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+    border: 1px solid rgba(0,0,0,0.3);
+  }
+  .lot-card-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .lot-card-id { font-weight: 700; font-size: 14px; }
+  .lot-card-sub { font-size: 12.5px; color: var(--text-muted); }
+  .lot-card-mine {
+    flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--brand-blue);
+    border: 1px solid var(--brand-blue); border-radius: 10px; padding: 2px 8px;
+  }
+
+  /* ---------- Settings modal (device-local only) ---------- */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 4000;
+    background: rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; box-sizing: border-box;
+  }
+  .modal-panel {
+    background: var(--card-bg); border: 1.5px solid var(--card-border); border-radius: 6px;
+    width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.25);
+  }
+  .modal-panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border-bottom: 1.5px solid var(--card-border);
+  }
+  .modal-panel-header h3 { margin: 0; font-size: 16px; }
+  .modal-close-btn {
+    background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted);
+    width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  }
+  .modal-panel-body { padding: 16px; }
+  .settings-section-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 8px;
+  }
+  .settings-empty, .settings-disabled-note { color: var(--text-muted); font-style: italic; font-size: 13px; }
+  .settings-radio-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px; cursor: pointer;
+  }
+  .settings-radio-row:last-child { border-bottom: none; }
+  .settings-radio-row input[type="radio"] { width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* ---------- Page body ---------- */
+  #page-body {
+    flex: 1;
+    display: none; /* toggled to "flex" via JS once a lot is chosen */
+    flex-direction: column;
+    gap: 12px;
+    background-color: var(--page-bg);
+    background-image:
+      repeating-linear-gradient(115deg, rgba(0,0,0,0.025) 0px, rgba(0,0,0,0.025) 1px, transparent 1px, transparent 9px),
+      repeating-linear-gradient(25deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 1px, transparent 1px, transparent 11px);
+    padding: 16px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  /* ---------- Shared card look ---------- */
+  .card {
+    background: var(--card-bg);
+    border: 1.5px solid var(--card-border);
+    border-radius: 3px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+  }
+
+  .card-title {
+    font-weight: 700;
+    font-size: 15px;
+    text-align: center;
+    padding: 10px 0 8px;
+    border-bottom: 1.5px solid var(--card-border);
+  }
+
+  /* ---------- Main grid card ---------- */
+  #grid-card {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  #dashboard {
+    flex: 1;
+    width: 100%;
+    display: block;
+    background: #fbfcfb;
+    cursor: grab;
+    touch-action: none; /* the map owns all touch gestures — stops the page/browser from also panning or pinch-zooming underneath our own pan/zoom handling */
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #dashboard.panning {
+    cursor: grabbing;
+  }
+
+  .spot-rect {
+    stroke-width: 2;
+    stroke: rgba(0,0,0,0.35);
+    cursor: pointer;
+    transition: fill 0.3s ease, stroke 0.3s ease;
+  }
+  .spot-rect.mine {
+    stroke: var(--brand-blue);
+    stroke-width: 3;
+  }
+  .spot-label {
+    font-size: 10px;
+    fill: var(--text-primary);
+    pointer-events: none;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    font-weight: 700;
+  }
+
+  /* ---------- Legend: in-flow strip below the map, entries evenly lined up ---------- */
+  #legend-card {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    padding: 10px 14px;
+    font-size: 12.5px;
+  }
+  .legend-row { display: flex; align-items: center; gap: 8px; margin: 0; }
+  .legend-dot {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.3);
+    flex-shrink: 0;
+  }
+
+  /* ---------- Floating "connection lost" banner — overlays the map card only; hidden unless actually disconnected ---------- */
+  #status-banner {
+    position: absolute;
+    top: 16px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    padding: 5px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    color: #a33;
+    border-color: #a33;
+    display: none;
+  }
+
+  /* ---------- HUD mini-map (square, title flush on top like grid-card) ---------- */
+  #hud-minimap-card {
+    position: absolute;
+    bottom: 16px; right: 16px;
+    z-index: 1000;
+    width: 140px;
+    overflow: hidden;
+  }
+  #hud-minimap-card .card-title {
+    font-size: 12px;
+    padding: 7px 0 6px;
+  }
+  #hud-minimap-link {
+    display: block;
+    width: 100%; height: 140px;
+    text-decoration: none;
+  }
+  #hud-minimap {
+    width: 100%; height: 100%;
+    pointer-events: none; /* the <a> wrapper handles the tap, not the map */
+  }
+
+  /* ---------- First-visit splash (logo only, once per browser session) ---------- */
+  #splash-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: var(--page-bg);
+    transition: opacity 0.4s ease;
+  }
+  #splash-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #splash-logo {
+    width: 128px;
+    height: 128px;
+    border-radius: 0;
+    box-shadow: 0 8px 28px rgba(26, 92, 150, 0.28);
+    animation: splash-pop 0.5s ease;
+  }
+  #splash-title {
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--brand-blue);
+    letter-spacing: 0.3px;
+    animation: splash-pop 0.5s ease;
+  }
+  @keyframes splash-pop {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Shown once per browser tab session — an inline, synchronous check (not
+     the deferred main script below) so a repeat visit within the same
+     session never paints this even for a single frame before removing it.
+     The admin "always show splash" setting lives server-side, so it can't
+     be checked synchronously here; instead the main script below caches
+     its last-fetched value in localStorage (forceSplashCached) on every
+     boot, and this inline check reads that cache. That means a toggle
+     flip takes effect starting the *next* page load after this one, not
+     instantly on the current tab — an acceptable tradeoff for a kiosk/demo
+     setting, in exchange for zero flicker and no network call blocking
+     first paint. -->
+<div id="splash-screen">
+  <img id="splash-logo" src="/logo.png" alt="Smart Campus Parking">
+  <div id="splash-title">Smart Campus Parking</div>
+</div>
+<script>
+  (function () {
+    const forceSplash = localStorage.getItem("forceSplashCached") === "1";
+    if (forceSplash) {
+      sessionStorage.setItem("splashShown", "1"); // keep the per-session flag consistent even though we're ignoring it this load
+    } else if (sessionStorage.getItem("splashShown")) {
+      document.getElementById("splash-screen").remove();
+    } else {
+      sessionStorage.setItem("splashShown", "1");
+    }
+  })();
+</script>
+
+<div id="top-accent"></div>
+<header id="app-header">
+  <button id="back-btn" type="button">← Back</button>
+  <span id="header-lot-name"></span>
+  <button id="release-btn" type="button" style="display:none;">Release my spot</button>
+</header>
+
+<!-- ==================== Screen 1: pick a lot ==================== -->
+<div id="lot-picker-screen">
+  <div class="picker-wrap">
+    <div class="picker-header">
+      <img src="/logo.png" alt="" class="picker-logo">
+      <h2>Choose a lot</h2>
+      <button type="button" id="settings-gear-btn" class="gear-btn" title="Settings" aria-label="Settings">⚙</button>
+    </div>
+    <p id="geo-note">Finding your location…</p>
+    <input type="text" id="lot-search" placeholder="Search lots by name or ID…">
+    <div id="lot-list"></div>
+    <div id="lot-list-empty">No lots yet.</div>
+  </div>
+</div>
+
+<!-- Device-local settings — nothing here is sent to the backend. -->
+<div id="settings-overlay" class="modal-overlay" style="display:none;">
+  <div class="modal-panel">
+    <div class="modal-panel-header">
+      <h3>Settings</h3>
+      <button type="button" id="settings-close-btn" class="modal-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-panel-body">
+      <div class="settings-section-label">Preferred campus</div>
+      <div id="settings-campus-radios"></div>
+    </div>
+  </div>
+</div>
+
+<div id="page-body">
+
+  <div id="grid-card" class="card">
+    <div id="status-banner" class="card">Connection lost — retrying…</div>
+    <svg id="dashboard"></svg>
+    <div id="hud-minimap-card" class="card">
+      <div class="card-title">Directions to lot</div>
+      <a id="hud-minimap-link" href="#" target="_blank" rel="noopener">
+        <div id="hud-minimap"></div>
+      </a>
+    </div>
+  </div>
+
+  <div id="legend-card" class="card">
+    <div class="legend-row"><span class="legend-dot" style="background:var(--status-available)"></span>Available</div>
+    <div class="legend-row"><span class="legend-dot" style="background:var(--status-pending)"></span>Pending arrival</div>
+    <div class="legend-row"><span class="legend-dot" style="background:var(--status-occupied)"></span>Occupied</div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+<script>
+  // ================== Config ==================
+  const API_BASE = `${window.location.protocol}//${window.location.host}`;
+  const SOCKJS_ENDPOINT = `${API_BASE}/ws`;
+  // Fixed spot size in SVG world units — matches the canvas lot designer's
+  // SPOT_W/SPOT_H so a layout looks the same here as it did while editing.
+  const SPOT_W = 50;
+  const SPOT_H = 90;
+  // Empty space left beyond the outermost spot's own (rotated) edge on
+  // each side — the map's "border". Measured from the spot's actual edge,
+  // not its center, so it stays a true 10px gap regardless of rotation.
+  const MAP_BORDER_PADDING = 10;
+
+  const STATUS_COLORS = {
+    AVAILABLE: "#4a9b6e",
+    PENDING_ARRIVAL: "#d4a017",
+    OCCUPIED: "#b0413e"
+  };
+
+  // ================== Device identity (no login, no PII) ==================
+  // On first load, register an anonymous device and stash the JWT in
+  // localStorage. Every subsequent request sends it as a Bearer token.
+  // The token's only payload is a random UUID — nothing about the person.
+  async function ensureDeviceToken() {
+    let token = localStorage.getItem("deviceToken");
+    if (token) return token;
+    return registerNewDevice();
+  }
+
+  async function registerNewDevice() {
+    const res = await fetch(`${API_BASE}/api/devices/register`, { method: "POST" });
+    const data = await res.json();
+    localStorage.setItem("deviceToken", data.token);
+    localStorage.setItem("deviceId", data.deviceId);
+    return data.token;
+  }
+
+  function authHeaders() {
+    const token = localStorage.getItem("deviceToken");
+    return token ? { "Authorization": `Bearer ${token}` } : {};
+  }
+
+  // ================== State ==================
+  let lot = null;              // { lotId, entranceLat, entranceLng } of the CHOSEN lot, or null while on the picker screen
+  let spotsByNum = {};          // spotNum (integer) -> { spotNum, lotId, status, x, y, rotation, mine } — only the chosen lot's spots
+  let myReservedSpotNum = null;
+  let miniMapInstance = null;
+  let miniMapMarker = null;
+  let currentViewBox = null;   // { x, y, w, h } — the map's current pan/zoom; user-draggable, not auto-reset on spot updates
+  let baseViewBox = null;      // the full-bounds viewBox computed on load — zoom is clamped relative to this
+
+  let allLots = [];            // every lot, as returned by /api/lots
+  let lotStats = {};           // lotId -> { total, available, hasMine, distanceKm }
+  let userPosition = null;     // { lat, lng } from geolocation, or null if unavailable/denied
+  let searchQuery = "";
+  let showLotIdEnabled = true; // fetched from admin settings on boot; controls the header's fallback-to-ID display
+
+  const svg = document.getElementById("dashboard");
+  const NS = "http://www.w3.org/2000/svg";
+
+  async function loadDriverSettings() {
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/settings`);
+      const settings = await res.json();
+      showLotIdEnabled = settings.showLotIdEnabled !== false; // default true if an older backend omits the field
+      // Cached for the splash screen's synchronous inline check on the
+      // *next* page load — see the comment above that script.
+      localStorage.setItem("forceSplashCached", settings.forceSplashEnabled ? "1" : "0");
+    } catch {
+      showLotIdEnabled = true; // fail open — don't block the picker screen over a settings fetch hiccup
+    }
+  }
+
+  // ================== Preferred campus (local to this device only) ==================
+  // Device-local, not sent to the backend. Used purely to bias the
+  // picker's sort order (see renderLotList): a lot at the preferred
+  // campus floats above others, it's never hidden outright.
+  const PREFERRED_CAMPUS_KEY = "preferredCampusId";
+  let allCampuses = []; // [{id, name}], fetched lazily the first time the settings menu opens
+
+  function getPreferredCampusId() {
+    return localStorage.getItem(PREFERRED_CAMPUS_KEY);
+  }
+
+  async function ensureCampusesLoaded() {
+    if (allCampuses.length) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/campuses`);
+      allCampuses = await res.json();
+    } catch {
+      allCampuses = [];
+    }
+  }
+
+  // ================== Settings menu (device-local; gear button on the picker) ==================
+  function renderCampusRadios() {
+    const container = document.getElementById("settings-campus-radios");
+    if (!allCampuses.length) {
+      container.innerHTML = `<div class="settings-empty">No campuses configured yet.</div>`;
+      return;
+    }
+    const preferred = getPreferredCampusId();
+    // "Neither" (value="") clears the preference — an explicit option
+    // rather than just leaving both campus radios unchecked, so it reads
+    // as a real, selectable choice instead of an odd empty state.
+    const options = [{ id: "", name: "Neither — show all lots" }, ...allCampuses];
+    container.innerHTML = options.map((c) => `
+      <label class="settings-radio-row">
+        <input type="radio" name="preferred-campus" value="${c.id}" ${(preferred || "") === c.id ? "checked" : ""}>
+        <span>${c.name}</span>
+      </label>
+    `).join("");
+    container.querySelectorAll('input[name="preferred-campus"]').forEach((input) => {
+      input.addEventListener("change", () => {
+        if (input.value) {
+          localStorage.setItem(PREFERRED_CAMPUS_KEY, input.value);
+        } else {
+          localStorage.removeItem(PREFERRED_CAMPUS_KEY);
+        }
+        renderLotList(); // re-filter the picker immediately
+      });
+    });
+  }
+
+  async function openSettingsMenu() {
+    await ensureCampusesLoaded();
+    renderCampusRadios();
+    document.getElementById("settings-overlay").style.display = "flex";
+  }
+  function closeSettingsMenu() {
+    document.getElementById("settings-overlay").style.display = "none";
+  }
+  document.getElementById("settings-gear-btn").addEventListener("click", openSettingsMenu);
+  document.getElementById("settings-close-btn").addEventListener("click", closeSettingsMenu);
+  document.getElementById("settings-overlay").addEventListener("click", (e) => {
+    if (e.target.id === "settings-overlay") closeSettingsMenu(); // click on the dim backdrop, not the panel
+  });
+
+  // ================== Distance (Haversine, km) ==================
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    const R = 6371;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function getCurrentPosition() {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) { resolve(null); return; }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        () => resolve(null), // denied, unavailable, or timed out — fall back gracefully, not an error
+        { timeout: 8000, maximumAge: 60000 }
+      );
+    });
+  }
+
+  // ================== Occupancy status color ==================
+  // green: <50% occupied, yellow: 50-99%, red: 100% (or a full lot with 0 total spots is trivially "green" — nothing to occupy)
+  function occupancyColor(available, total) {
+    if (total === 0) return "#4a9b6e";
+    const occ = 1 - available / total;
+    if (occ >= 1) return "#b0413e";
+    if (occ < 0.5) return "#4a9b6e";
+    return "#d4a017";
+  }
+
+  // ================== Screen 1: lot picker ==================
+  async function loadLotPicker() {
+    const listEl = document.getElementById("lot-list");
+    const emptyEl = document.getElementById("lot-list-empty");
+    const geoNoteEl = document.getElementById("geo-note");
+    listEl.innerHTML = "";
+    emptyEl.style.display = "none";
+    geoNoteEl.textContent = "Finding your location…";
+
+    try {
+      const [lotsRes, spotsRes, position] = await Promise.all([
+        fetch(`${API_BASE}/api/lots`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/api/spots`, { headers: authHeaders() }),
+        getCurrentPosition()
+      ]);
+      allLots = await lotsRes.json();
+      const spots = await spotsRes.json();
+      userPosition = position;
+
+      lotStats = {};
+      allLots.forEach((l) => {
+        const lotSpots = spots.filter((s) => s.lotId === l.lotId);
+        const total = lotSpots.length;
+        const available = lotSpots.filter((s) => s.status === "AVAILABLE").length;
+        const hasMine = lotSpots.some((s) => s.mine);
+        const distanceKm = userPosition
+          ? haversineKm(userPosition.lat, userPosition.lng, l.entranceLat, l.entranceLng)
+          : null;
+        lotStats[l.lotId] = { total, available, hasMine, distanceKm };
+      });
+
+      allLots.sort((a, b) => {
+        const da = lotStats[a.lotId].distanceKm;
+        const db = lotStats[b.lotId].distanceKm;
+        if (da != null && db != null) return da - db;
+        if (da != null) return -1;
+        if (db != null) return 1;
+        return a.lotId.localeCompare(b.lotId);
+      });
+
+      geoNoteEl.textContent = userPosition
+        ? "Sorted by distance from you"
+        : "Location unavailable — showing alphabetically. Allow location access to sort by distance.";
+
+      renderLotList();
+    } catch (err) {
+      listEl.innerHTML = `<span class="empty" style="color:var(--text-muted);">Could not load lots — is the backend running?</span>`;
+    }
+  }
+
+  function renderLotList() {
+    const listEl = document.getElementById("lot-list");
+    const emptyEl = document.getElementById("lot-list-empty");
+
+    const q = searchQuery.trim().toLowerCase();
+    let filtered = allLots.filter((l) =>
+      !q || l.lotId.toLowerCase().includes(q) || (l.name || "").toLowerCase().includes(q)
+    );
+
+    // A preferred campus is a hard filter, not just a sort bias — "Neither"
+    // (getPreferredCampusId() === null) shows every campus as before.
+    const preferredCampusId = getPreferredCampusId();
+    if (preferredCampusId) {
+      filtered = filtered.filter((l) => l.campus && l.campus.id === preferredCampusId);
+    }
+
+    if (!filtered.length) {
+      listEl.innerHTML = "";
+      emptyEl.style.display = "block";
+      if (!allLots.length) {
+        emptyEl.textContent = "No lots yet.";
+      } else if (preferredCampusId) {
+        emptyEl.textContent = q ? "No lots match your search at this campus." : "No lots at this campus yet.";
+      } else {
+        emptyEl.textContent = "No lots match your search.";
+      }
+      return;
+    }
+    emptyEl.style.display = "none";
+
+    listEl.innerHTML = filtered.map((l) => {
+      const stats = lotStats[l.lotId] || { total: 0, available: 0, hasMine: false, distanceKm: null };
+      const color = occupancyColor(stats.available, stats.total);
+      const distanceText = stats.distanceKm != null ? `${stats.distanceKm.toFixed(1)} km away` : "";
+      const label = showLotIdEnabled
+        ? (l.name ? `${l.lotId} — ${l.name}` : l.lotId)
+        : (l.name || l.lotId); // still need *some* label when there's no name to fall back on
+      return `
+        <div class="lot-card" role="button" tabindex="0" data-lot-id="${l.lotId}">
+          <span class="lot-card-dot" style="background:${color}"></span>
+          <span class="lot-card-main">
+            <span class="lot-card-id">${label}</span>
+            <span class="lot-card-sub">${stats.available}/${stats.total} spots available${distanceText ? " · " + distanceText : ""}</span>
+          </span>
+          ${stats.hasMine ? `<span class="lot-card-mine">★ your spot</span>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    listEl.querySelectorAll(".lot-card").forEach((card) => {
+      const open = () => {
+        const picked = allLots.find((l) => l.lotId === card.dataset.lotId);
+        if (picked) openDashboardForLot(picked);
+      };
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+      });
+    });
+  }
+
+  document.getElementById("lot-search").addEventListener("input", (e) => {
+    searchQuery = e.target.value;
+    renderLotList();
+  });
+
+  // ================== Screen 2: live dashboard for the chosen lot ==================
+  function setMapTitle() {
+    let text = "";
+    if (lot) {
+      if (showLotIdEnabled) {
+        text = lot.name ? `${lot.lotId} — ${lot.name}` : lot.lotId;
+      } else {
+        text = lot.name || lot.lotId; // still need *some* label when there's no name to fall back on
+      }
+    }
+    document.getElementById("header-lot-name").textContent = text;
+  }
+
+  // A dedicated button, not just tap-the-spot-on-the-map: on mobile, our
+  // own pan/touch handling calls preventDefault() on the slightest finger
+  // movement during a tap, which suppresses the browser's synthetic click
+  // and made releasing your own spot unreliable there. A normal button
+  // outside the SVG isn't entangled with that touch handling at all.
+  function updateReleaseButton() {
+    const btn = document.getElementById("release-btn");
+    if (myReservedSpotNum !== null) {
+      btn.textContent = `Release spot ${myReservedSpotNum}`;
+      btn.style.display = "inline-block";
+    } else {
+      btn.style.display = "none";
+    }
+  }
+
+  document.getElementById("release-btn").addEventListener("click", () => {
+    if (myReservedSpotNum !== null) releaseSpot(myReservedSpotNum);
+  });
+
+  function openDashboardForLot(pickedLot) {
+    lot = pickedLot;
+    currentViewBox = null; // a fresh lot always starts fully zoomed out, not wherever the last lot's pan left off
+    document.getElementById("lot-picker-screen").style.display = "none";
+    document.getElementById("page-body").style.display = "flex";
+    document.getElementById("back-btn").style.display = "inline-block";
+    setMapTitle();
+    initMiniMap();
+    loadSpotsForCurrentLot();
+  }
+
+  function backToLotPicker() {
+    lot = null;
+    spotsByNum = {};
+    myReservedSpotNum = null;
+    updateReleaseButton();
+    document.getElementById("page-body").style.display = "none";
+    document.getElementById("back-btn").style.display = "none";
+    document.getElementById("header-lot-name").textContent = "";
+    document.getElementById("lot-picker-screen").style.display = "flex";
+    loadLotPicker(); // refresh counts/distances in case anything changed while we were away
+  }
+
+  document.getElementById("back-btn").addEventListener("click", () => {
+    backToLotPicker();
+  });
+
+  // Re-fetches just this lot's spots and re-renders — used for the
+  // initial dashboard load and any time we need a full resync rather
+  // than patching in a single WebSocket update.
+  async function loadSpotsForCurrentLot() {
+    const spotsRes = await fetch(`${API_BASE}/api/spots`, { headers: authHeaders() });
+    const spots = await spotsRes.json();
+    const lotSpots = spots.filter((s) => s.lotId === lot.lotId);
+
+    spotsByNum = {}; // rebuilt fresh so deleted spots don't linger on screen
+    lotSpots.forEach((s) => { spotsByNum[s.spotNum] = s; });
+
+    const mine = lotSpots.find((s) => s.mine);
+    myReservedSpotNum = mine ? mine.spotNum : null;
+    updateReleaseButton();
+
+    renderDashboard();
+  }
+
+  // ================== SVG free-form dashboard ==================
+  // Each spot is a fixed-size (SPOT_W x SPOT_H) rect centered at its own
+  // (x, y) in canvas world units, rotated in place — the same coordinate
+  // system the canvas lot designer edits in, so a layout renders here
+  // exactly as it looked while being designed. No grid, no cell math.
+  function renderDashboard() {
+    svg.innerHTML = "";
+
+    Object.values(spotsByNum).forEach(spot => {
+      const rotation = spot.rotation || 0;
+
+      const rect = document.createElementNS(NS, "rect");
+      rect.setAttribute("x", spot.x - SPOT_W / 2);
+      rect.setAttribute("y", spot.y - SPOT_H / 2);
+      rect.setAttribute("width", SPOT_W);
+      rect.setAttribute("height", SPOT_H);
+      rect.setAttribute("rx", 4);
+      rect.setAttribute("transform", `rotate(${rotation} ${spot.x} ${spot.y})`);
+      rect.setAttribute("fill", STATUS_COLORS[spot.status] || "#888");
+      rect.setAttribute("class", "spot-rect" + (spot.spotNum === myReservedSpotNum ? " mine" : ""));
+      rect.setAttribute("data-spot-num", spot.spotNum);
+      rect.addEventListener("click", () => onSpotClicked(spot.spotNum));
+      svg.appendChild(rect);
+
+      const label = document.createElementNS(NS, "text");
+      label.setAttribute("x", spot.x);
+      label.setAttribute("y", spot.y);
+      label.setAttribute("transform", `rotate(${rotation} ${spot.x} ${spot.y})`);
+      label.setAttribute("class", "spot-label");
+      label.textContent = spot.spotNum;
+      svg.appendChild(label);
+    });
+
+    // Re-apply whatever viewBox the user currently has (their pan
+    // position), rather than recomputing it — a live spot update
+    // shouldn't snap the view back to anywhere. resetViewToFullBounds()
+    // is the only thing that establishes a new one (called on lot load).
+    if (!currentViewBox) {
+      resetViewToFullBounds();
+    } else {
+      setViewBox(currentViewBox);
+    }
+  }
+
+  // The four corners of a spot's actual rect after its rotation is
+  // applied — same rotate-in-place transform used when rendering it
+  // (rotate(rotation, x, y)), computed here so the map's border can be
+  // measured from a spot's real edge instead of its center.
+  function getSpotCorners(spot) {
+    const halfW = SPOT_W / 2;
+    const halfH = SPOT_H / 2;
+    const rad = ((spot.rotation || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    return [
+      { x: -halfW, y: -halfH },
+      { x: halfW, y: -halfH },
+      { x: halfW, y: halfH },
+      { x: -halfW, y: halfH }
+    ].map(c => ({
+      x: spot.x + c.x * cos - c.y * sin,
+      y: spot.y + c.x * sin + c.y * cos
+    }));
+  }
+
+  // True bounding box of every spot's rotated rect, plus a fixed
+  // MAP_BORDER_PADDING gap on each side — the leftmost spot's own left
+  // edge sits MAP_BORDER_PADDING px in from the map's left border, and
+  // likewise for top/right/bottom.
+  function computeBounds() {
+    const spots = Object.values(spotsByNum);
+    if (!spots.length) return { minX: 0, minY: 0, maxX: 400, maxY: 400 };
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    spots.forEach(s => {
+      getSpotCorners(s).forEach(c => {
+        minX = Math.min(minX, c.x);
+        maxX = Math.max(maxX, c.x);
+        minY = Math.min(minY, c.y);
+        maxY = Math.max(maxY, c.y);
+      });
+    });
+    return {
+      minX: minX - MAP_BORDER_PADDING,
+      minY: minY - MAP_BORDER_PADDING,
+      maxX: maxX + MAP_BORDER_PADDING,
+      maxY: maxY + MAP_BORDER_PADDING
+    };
+  }
+
+  function setViewBox(vb) {
+    svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  }
+
+  // baseViewBox stays the full-bounds extent (it's the reference zoomBy()
+  // clamps against), but the view a driver actually lands on starts
+  // zoomed in a bit from that, not showing the whole thing at once — they
+  // can zoom/pan out from there. Since MAP_BORDER_PADDING is now a tight
+  // 25px (not the old generous 90px-from-center padding), baseViewBox
+  // itself has little slack left, so this shrinks it by a flat 20% rather
+  // than a large fixed ratio — enough to read as "zoomed in" without
+  // cropping an actual spot on a small lot that has barely any bounds to
+  // spare.
+  const DEFAULT_ZOOM_RATIO = 0.8;
+
+  function resetViewToFullBounds() {
+    const b = computeBounds();
+    baseViewBox = { x: b.minX, y: b.minY, w: b.maxX - b.minX, h: b.maxY - b.minY };
+
+    const w = baseViewBox.w * DEFAULT_ZOOM_RATIO;
+    const h = baseViewBox.h * DEFAULT_ZOOM_RATIO;
+    const cx = baseViewBox.x + baseViewBox.w / 2;
+    const cy = baseViewBox.y + baseViewBox.h / 2;
+    currentViewBox = { x: cx - w / 2, y: cy - h / 2, w, h };
+
+    setViewBox(currentViewBox);
+  }
+
+  // ================== Manual pan (click-and-drag the map) ==================
+  // No auto-zoom-to-selected-spot anymore — the driver moves the map
+  // themselves; we just convert a mouse/touch drag into a viewBox shift.
+  let isPanning = false;
+  let panStart = null; // { x, y, vbX, vbY } in screen px / starting viewBox origin
+
+  function beginPan(clientX, clientY) {
+    if (!currentViewBox) return;
+    isPanning = true;
+    panStart = { x: clientX, y: clientY, vbX: currentViewBox.x, vbY: currentViewBox.y };
+    svg.classList.add("panning");
+  }
+
+  // The SVG renders currentViewBox under the default preserveAspectRatio
+  // ("xMidYMid meet"), which letterboxes whichever axis doesn't match the
+  // element's own aspect ratio — e.g. a wide lot in a taller card gets
+  // empty bars above/below, and the content only fills part of rect.height.
+  // A naive per-axis scale (viewBox.w/rect.width, viewBox.h/rect.height)
+  // is wrong on the letterboxed axis, since part of that rect dimension
+  // isn't actually content — that mismatch is what made panning feel
+  // faster on one axis than the other. This computes the SVG's one true
+  // uniform scale plus where the actual (non-letterboxed) content sits,
+  // so both axes convert screen px <-> world units consistently.
+  function getRenderMetrics(vb) {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height || !vb || !vb.w || !vb.h) return null;
+    const scale = Math.min(rect.width / vb.w, rect.height / vb.h); // element px per world unit
+    const contentWidth = vb.w * scale;
+    const contentHeight = vb.h * scale;
+    return {
+      scale,
+      contentLeft: rect.left + (rect.width - contentWidth) / 2,
+      contentTop: rect.top + (rect.height - contentHeight) / 2,
+      contentWidth,
+      contentHeight
+    };
+  }
+
+  // Keeps the view fully within the lot's own bounds (baseViewBox, i.e.
+  // MAP_BORDER_PADDING's border) — no overshoot into blank space beyond
+  // it. When zoomed out past the content itself (viewSpan >= baseSpan)
+  // there's nowhere valid to pan to, so it just centers.
+  function clampPanAxis(value, viewSpan, baseMin, baseSpan) {
+    if (viewSpan >= baseSpan) return baseMin + (baseSpan - viewSpan) / 2;
+    return Math.min(Math.max(value, baseMin), baseMin + baseSpan - viewSpan);
+  }
+
+  function movePan(clientX, clientY) {
+    if (!isPanning || !panStart || !currentViewBox || !baseViewBox) return;
+    const metrics = getRenderMetrics(currentViewBox);
+    if (!metrics) return;
+    const worldPerPx = 1 / metrics.scale; // uniform on both axes — see getRenderMetrics
+    const nextX = panStart.vbX - (clientX - panStart.x) * worldPerPx;
+    const nextY = panStart.vbY - (clientY - panStart.y) * worldPerPx;
+    currentViewBox.x = clampPanAxis(nextX, currentViewBox.w, baseViewBox.x, baseViewBox.w);
+    currentViewBox.y = clampPanAxis(nextY, currentViewBox.h, baseViewBox.y, baseViewBox.h);
+    setViewBox(currentViewBox);
+  }
+
+  function endPan() {
+    isPanning = false;
+    panStart = null;
+    svg.classList.remove("panning");
+  }
+
+  svg.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    beginPan(e.clientX, e.clientY);
+  });
+  window.addEventListener("mousemove", (e) => movePan(e.clientX, e.clientY));
+  window.addEventListener("mouseup", endPan);
+
+  // ================== Zoom (map only — the mini-map stays frozen) ==================
+  // Scroll wheel on desktop, pinch on touch. Clamped relative to
+  // baseViewBox (the full-bounds view) so you can't zoom out into empty
+  // space or in until the map is meaningless.
+  const MIN_ZOOM_SPAN_RATIO = 0.12; // how far in: viewBox can shrink to 12% of the full-bounds width
+  const MAX_ZOOM_SPAN_RATIO = 1.5;  // how far out: viewBox can grow to 150% of the full-bounds width
+  // baseViewBox is now tightly bordered (MAP_BORDER_PADDING=10, not the
+  // old generous 90px-from-center padding), so 12% of it can be smaller
+  // than a single spot for a small lot — this floor stops zoom-in from
+  // ever shrinking the view past a few spot-widths, however tight the
+  // lot's own bounds are.
+  const ABSOLUTE_MIN_ZOOM_SPAN = SPOT_W * 3;
+
+  function zoomBy(factor, clientX, clientY) {
+    if (!currentViewBox || !baseViewBox) return;
+    const metrics = getRenderMetrics(currentViewBox);
+    if (!metrics) return;
+
+    const minSpan = Math.max(baseViewBox.w * MIN_ZOOM_SPAN_RATIO, ABSOLUTE_MIN_ZOOM_SPAN);
+    const maxSpan = baseViewBox.w * MAX_ZOOM_SPAN_RATIO;
+    const newW = Math.max(minSpan, Math.min(maxSpan, currentViewBox.w * factor));
+    const actualFactor = newW / currentViewBox.w;
+    const newH = currentViewBox.h * actualFactor;
+
+    // Keep the point under the cursor/pinch-midpoint fixed in place —
+    // fraction measured across the SVG's actual rendered content box
+    // (metrics.contentLeft/Width), which can be letterboxed narrower than
+    // the element itself; using the raw element rect here would drift the
+    // zoom anchor on a letterboxed axis.
+    const fracX = (clientX - metrics.contentLeft) / metrics.contentWidth;
+    const fracY = (clientY - metrics.contentTop) / metrics.contentHeight;
+    const worldX = currentViewBox.x + fracX * currentViewBox.w;
+    const worldY = currentViewBox.y + fracY * currentViewBox.h;
+
+    currentViewBox.x = worldX - fracX * newW;
+    currentViewBox.y = worldY - fracY * newH;
+    currentViewBox.w = newW;
+    currentViewBox.h = newH;
+    setViewBox(currentViewBox);
+  }
+
+  svg.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 1.12 : 1 / 1.12;
+    zoomBy(factor, e.clientX, e.clientY);
+  }, { passive: false });
+
+  function touchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  let pinchStartDist = null;
+  let pinchStartViewBox = null;
+
+  // Non-passive + preventDefault on all three: without this the browser's
+  // own pinch-zoom/pan-scroll gesture runs at the same time as our custom
+  // one (on top of touch-action:none on #dashboard, which alone doesn't
+  // stop a two-finger gesture that started before the browser decided
+  // this was a page zoom), producing the "zooms the whole site too" bug.
+  svg.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      endPan(); // a second finger landing cancels any single-finger pan in progress
+      pinchStartDist = touchDistance(e.touches);
+      pinchStartViewBox = { ...currentViewBox };
+    } else if (e.touches.length === 1) {
+      beginPan(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+
+  window.addEventListener("touchmove", (e) => {
+    if (e.touches.length === 2 && pinchStartDist && pinchStartViewBox) {
+      e.preventDefault();
+      const dist = touchDistance(e.touches);
+      const factor = pinchStartDist / dist; // fingers moving closer together -> zoom in
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      currentViewBox = { ...pinchStartViewBox }; // recompute fresh from the pinch's start each move, not incrementally
+      zoomBy(factor, midX, midY);
+    } else if (isPanning && e.touches.length === 1) {
+      e.preventDefault();
+      movePan(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+
+  window.addEventListener("touchend", (e) => {
+    if (e.touches.length < 2) { pinchStartDist = null; pinchStartViewBox = null; }
+    if (e.touches.length === 0) endPan();
+  });
+
+  // ================== Spot interaction ==================
+  // lotId + spotNum — spotNum alone is only unique within a lot, and a
+  // lot-unaware route resolves the wrong physical spot (wrong position,
+  // wrong everything) if two lots share a spot number. See
+  // ParkingService.requestIntentToPark / releaseIntentToPark.
+  function onSpotClicked(spotNum) {
+    const spot = spotsByNum[spotNum];
+    if (!spot) return;
+
+    if (spot.status === "AVAILABLE") {
+      claimSpot(spotNum);
+    } else if (spotNum === myReservedSpotNum && spot.status === "PENDING_ARRIVAL") {
+      releaseSpot(spotNum);
+    }
+  }
+
+  async function claimSpot(spotNum) {
+    try {
+      const intentUrl = `${API_BASE}/api/spots/${lot.lotId}/${spotNum}/intent`;
+      let res = await fetch(intentUrl, {
+        method: "POST",
+        headers: authHeaders()
+      });
+
+      // A 401 here almost always means the server restarted since this
+      // token was issued (the signing key is regenerated on restart — see
+      // JwtService), so the old token in localStorage no longer validates.
+      // Silently register a fresh device identity and retry once.
+      if (res.status === 401) {
+        await registerNewDevice();
+        res = await fetch(intentUrl, {
+          method: "POST",
+          headers: authHeaders()
+        });
+      }
+
+      if (!res.ok) {
+        const text = await res.text();
+        let msg = text;
+        try { msg = JSON.parse(text).message || text; } catch {}
+        alert(`Could not claim spot: ${msg}`);
+        return;
+      }
+
+      const updated = await res.json();
+      spotsByNum[spotNum] = updated;
+      myReservedSpotNum = spotNum;
+      updateReleaseButton();
+      renderDashboard();
+      // No local mutation needed beyond this — the backend also broadcasts
+      // the PENDING_ARRIVAL update over /topic/spots for any other viewers.
+    } catch (err) {
+      console.error("Failed to claim intent:", err);
+    }
+  }
+
+  async function releaseSpot(spotNum) {
+    if (!confirm(`Release your reservation on spot ${spotNum}?`)) return;
+
+    try {
+      const intentUrl = `${API_BASE}/api/spots/${lot.lotId}/${spotNum}/intent`;
+      let res = await fetch(intentUrl, {
+        method: "DELETE",
+        headers: authHeaders()
+      });
+
+      if (res.status === 401) {
+        await registerNewDevice();
+        res = await fetch(intentUrl, {
+          method: "DELETE",
+          headers: authHeaders()
+        });
+      }
+
+      if (!res.ok) {
+        const text = await res.text();
+        let msg = text;
+        try { msg = JSON.parse(text).message || text; } catch {}
+        alert(`Could not release spot: ${msg}`);
+        return;
+      }
+
+      const updated = await res.json();
+      spotsByNum[spotNum] = updated;
+      if (myReservedSpotNum === spotNum) {
+        myReservedSpotNum = null;
+        updateReleaseButton();
+      }
+      renderDashboard();
+    } catch (err) {
+      console.error("Failed to release intent:", err);
+    }
+  }
+
+  // ================== WebSocket / STOMP live updates ==================
+  const statusBanner = document.getElementById("status-banner");
+
+  function connectStomp() {
+    const socket = new SockJS(SOCKJS_ENDPOINT);
+    const stompClient = Stomp.over(socket);
+    stompClient.debug = null;
+
+    stompClient.connect({}, () => {
+      statusBanner.style.display = "none"; // no "Live" badge — silence is the connected state
+
+      // Every handler below checks the message's lotId against the
+      // CURRENTLY OPEN lot before touching local state. spotNum is only
+      // unique within a lot (see ParkingSpot's class comment on the
+      // backend), so on a dashboard that can show different lots across
+      // visits, a bare spotNum match isn't enough to know an update is
+      // actually for the lot on screen — and while on the picker screen
+      // (lot === null), nothing here applies at all.
+      stompClient.subscribe("/topic/spots", (message) => {
+        const update = JSON.parse(message.body);
+        if (!lot || update.lotId !== lot.lotId) return;
+
+        // A renumber arrives as one update carrying the old number.
+        let existing = spotsByNum[update.spotNum] || {};
+        if (update.previousSpotNum != null && update.previousSpotNum !== update.spotNum) {
+          existing = spotsByNum[update.previousSpotNum] || existing;
+          delete spotsByNum[update.previousSpotNum];
+          if (myReservedSpotNum === update.previousSpotNum) myReservedSpotNum = update.spotNum;
+        }
+        spotsByNum[update.spotNum] = { ...existing, ...update };
+
+        // If our reserved spot just resolved (arrived -> OCCUPIED, or
+        // expired/rogue-parked -> AVAILABLE), stop treating it as "mine".
+        if (update.spotNum === myReservedSpotNum && update.status !== "PENDING_ARRIVAL") {
+          myReservedSpotNum = null;
+          updateReleaseButton();
+        }
+
+        renderDashboard();
+      });
+
+      // An admin deleted a spot via the designer — drop it from local
+      // state rather than re-fetching everything.
+      stompClient.subscribe("/topic/spots/deleted", (message) => {
+        const deleted = JSON.parse(message.body);
+        if (!lot || deleted.lotId !== lot.lotId) return;
+        delete spotsByNum[deleted.id];
+        // deleted.id arrives as a string (the message type is shared with lot deletions)
+        if (Number(deleted.id) === myReservedSpotNum) {
+          myReservedSpotNum = null;
+          updateReleaseButton();
+        }
+        renderDashboard();
+      });
+
+      // An admin created/renamed/resized a lot, or moved its entrance —
+      // patch the fields in place, but only if it's the lot we're
+      // actually showing right now.
+      stompClient.subscribe("/topic/lots", (message) => {
+        const update = JSON.parse(message.body);
+        if (lot && update.lotId === lot.lotId) {
+          lot = { ...lot, ...update };
+          setMapTitle();
+          initMiniMap();
+          renderDashboard();
+        }
+      });
+
+      // The lot we're showing was deleted — nothing sensible to patch in
+      // place, so drop back to the picker (which re-fetches whatever
+      // lots, if any, are left).
+      stompClient.subscribe("/topic/lots/deleted", (message) => {
+        const deleted = JSON.parse(message.body);
+        if (lot && deleted.id === lot.lotId) {
+          backToLotPicker();
+        }
+      });
+    }, (error) => {
+      console.error("STOMP connection error:", error);
+      statusBanner.textContent = "Connection lost — retrying…";
+      statusBanner.style.display = "block";
+      setTimeout(connectStomp, 3000);
+    });
+  }
+
+  // ================== HUD mini-map (frozen Leaflet, tap-to-route) ==================
+  function initMiniMap() {
+    if (!lot) return;
+
+    if (miniMapInstance) {
+      // Lot's entrance may have moved since we last drew this — update
+      // the existing map/marker in place rather than re-creating the
+      // Leaflet instance (which throws if you call L.map() on the same
+      // container twice).
+      miniMapInstance.setView([lot.entranceLat, lot.entranceLng], 16);
+      miniMapMarker.setLatLng([lot.entranceLat, lot.entranceLng]);
+      document.getElementById("hud-minimap-link").href =
+        `https://www.google.com/maps/dir/?api=1&destination=${lot.entranceLat},${lot.entranceLng}`;
+      return;
+    }
+
+    miniMapInstance = L.map("hud-minimap", {
+      center: [lot.entranceLat, lot.entranceLng],
+      zoom: 16,
+      dragging: false,
+      zoomControl: false,
+      scrollWheelZoom: false,
+      doubleClickZoom: false,
+      boxZoom: false,
+      keyboard: false,
+      tap: false,
+      touchZoom: false,
+      attributionControl: false
+    });
+
+    // OSM tile servers reject requests without a Referer (403). The page-wide
+    // Referrer-Policy is same-origin, so override it for tile requests only.
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      referrerPolicy: "strict-origin-when-cross-origin",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(miniMapInstance);
+    L.control.attribution({ prefix: false }).addTo(miniMapInstance);
+
+    miniMapMarker = L.circleMarker([lot.entranceLat, lot.entranceLng], {
+      radius: 8,
+      fillColor: "#1a5c96",
+      color: "#fff",
+      weight: 2,
+      fillOpacity: 1
+    }).addTo(miniMapInstance);
+
+    // Wrap-in-<a> is already in the HTML; just point it at this lot's
+    // entrance so tapping the whole HUD opens native turn-by-turn routing.
+    const link = document.getElementById("hud-minimap-link");
+    link.href = `https://www.google.com/maps/dir/?api=1&destination=${lot.entranceLat},${lot.entranceLng}`;
+  }
+
+  // ================== Splash (first visit this browser session only) ==================
+  // The inline script right after #splash-screen in the markup already
+  // removed it outright on a repeat visit, so this only ever runs against
+  // a splash that's actually showing — auto-dismiss shortly after load,
+  // or immediately on a tap for anyone who doesn't want to wait.
+  function dismissSplash() {
+    const splash = document.getElementById("splash-screen");
+    if (!splash) return;
+    splash.classList.add("hidden");
+    setTimeout(() => splash.remove(), 400);
+  }
+  document.getElementById("splash-screen")?.addEventListener("click", dismissSplash);
+  setTimeout(dismissSplash, 1300);
+
+  // ================== Boot ==================
+  (async function init() {
+    await ensureDeviceToken();
+    connectStomp(); // connected once regardless of screen — handlers self-guard on `lot` being set
+    await loadDriverSettings(); // must resolve before the first dashboard render so the header doesn't flash the ID in and out
+    await loadLotPicker();
+  })();
+</script>
+
+</body>
+</html>
