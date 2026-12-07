@@ -69,25 +69,30 @@ Set as environment variables.
 ## Layout
 
 ```
-backend/
-  src/main/java/com/campus/parking/
-    controller/   REST endpoints        service/   reservations, layout, settings
-    entity/       JPA entities          security/  device + admin tokens, login throttling
-    repository/   data access           web/       error format, request validation
-    config/       security, CORS, WebSocket, startup checks
-    dto/          request / response / WebSocket message shapes
-  src/main/resources/
-    db/migration/ Flyway schema (V1, V2…)   static/prototype/  prototype front end
-    application*.properties                  (shared / dev / prod)
-  src/test/java/…                            unit tests
-  dev/sample-data.sql
-hardware/ParkingHub/
-  ParkingHub.ino                     ESP32 firmware
-  secrets.example.h                  template for secrets.h (Wi-Fi, server URL, API key; not committed)
-docs/
-  API.md                             API reference + front-end guides
-  ERD.md, ERD.png, ERD.svg           database diagram
-  SRS_working.docx                   requirements spec (draft)
+smart-parking/
+├── backend/
+│   ├── src/main/java/com/campus/parking/
+│   │   ├── controller/              REST endpoints
+│   │   ├── service/                 reservations, layout, settings
+│   │   ├── entity/                  JPA entities
+│   │   ├── repository/              data access
+│   │   ├── security/                device + admin tokens, login throttling
+│   │   ├── web/                     error format, request validation
+│   │   ├── config/                  security, CORS, WebSocket, startup checks
+│   │   └── dto/                     request / response / WebSocket message shapes
+│   ├── src/main/resources/
+│   │   ├── db/migration/            Flyway schema (V1, V2, …)
+│   │   ├── static/prototype/        prototype front end
+│   │   └── application*.properties  settings (shared / dev / prod)
+│   ├── src/test/java/…              unit tests
+│   └── dev/sample-data.sql          sample data
+├── hardware/ParkingHub/
+│   ├── ParkingHub.ino               ESP32 firmware
+│   └── secrets.example.h            template for secrets.h (not committed)
+└── docs/
+    ├── API.md                       API reference + front-end guides
+    ├── ERD.md, ERD.png, ERD.svg     database diagram
+    └── SRS_working.docx             requirements spec (draft)
 ```
 
 **Tests:** `mvn test` runs the unit tests (layout bounds, input validation).
