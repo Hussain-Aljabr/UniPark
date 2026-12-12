@@ -173,7 +173,145 @@
   }
   #edit-modal-box button {
     border-radius: 3px; padding: 6px 14px; font-size: 13px; cursor: pointer;
-  }</style>
+  }
+    /* UNIPARK_ADMIN_UPGRADE */
+
+    [hidden] {
+        display: none !important;
+    }
+
+    main {
+        max-width: 1200px;
+    }
+
+    main h1 {
+        font-size: 25px;
+        margin: 0 0 18px;
+    }
+
+    .admin-stats {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .admin-stats > div {
+        background: white;
+        border: 1px solid #d5dde6;
+        border-radius: 8px;
+        padding: 16px;
+        font-size: 13px;
+        color: var(--text-muted);
+    }
+
+    .admin-stats strong {
+        display: block;
+        color: var(--brand-blue-dark);
+        font-size: 27px;
+        margin-top: 6px;
+    }
+
+    .admin-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .admin-tabs button,
+    .spot-pages button {
+        background: white;
+        color: var(--brand-blue-dark);
+        border: 1px solid #b5c4d2;
+        border-radius: 5px;
+        padding: 9px 14px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    .admin-tabs button.active {
+        background: var(--brand-blue);
+        color: white;
+    }
+
+    .section {
+        border-color: #cbd5df;
+        border-radius: 8px;
+    }
+
+    .section-title {
+        border-color: #d5dde6;
+    }
+
+    .section-body {
+        overflow-x: auto;
+    }
+
+    .spot-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 0 0 16px;
+    }
+
+    .spot-filters label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        color: var(--text-muted);
+        font-size: 12px;
+    }
+
+    .spot-filters input,
+    .spot-filters select {
+        padding: 8px;
+        font: inherit;
+        border: 1px solid #aab8c5;
+        border-radius: 5px;
+        background: white;
+    }
+
+    .spot-pages {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 16px;
+        font-size: 13px;
+    }
+
+    #page-info {
+        margin-right: auto;
+        color: var(--text-muted);
+    }
+
+    .spot-pages button:disabled {
+        opacity: .45;
+        cursor: default;
+    }
+
+    td button.spot-edit-button {
+        background: var(--brand-blue);
+        margin-right: 6px;
+    }
+
+    @media(max-width:650px) {
+        .admin-stats {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+
+        #app-header {
+            height: auto;
+            min-height: 48px;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 8px;
+        }
+    }
+
+</style>
 </head>
 <body>
 
@@ -628,5 +766,600 @@
   connectLayoutSync();
 </script>
 
+<script>
+
+  (() => {
+
+    const $ = id => document.getElementById(id);
+
+    const main = document.querySelector("main");
+    const sections = [...main.querySelectorAll(".section")];
+
+    const names = [
+        "Settings",
+        "Parking Lots",
+        "Hardware Nodes",
+        "Parking Spots"
+    ];
+
+    const spots = $("spots-table");
+
+    let page = 1;
+
+    // Dashboard statistics
+
+    const top = document.createElement("div");
+
+    top.innerHTML = `
+        <h1>Administration</h1>
+
+        <div class="admin-stats">
+            <div>
+                Parking lots
+                <strong id="stat-lots">-</strong>
+            </div>
+            <div>
+                Total spaces
+                <strong id="stat-spots">-</strong>
+            </div>
+            <div>
+                Available (system)
+                <strong id="stat-available">-</strong>
+            </div>
+            <div>
+                Hardware nodes
+                <strong id="stat-nodes">-</strong>
+            </div>
+        </div>
+
+        <nav class="admin-tabs"
+             aria-label="Administration sections">
+        </nav>
+    `;
+
+    main.prepend(top);
+
+    const nav = top.querySelector("nav");
+
+    // Navigation tabs
+
+    function showSection(index) {
+
+        sections.forEach((section, i) => {
+            section.hidden = i !== index;
+        });
+
+        [...nav.children].forEach((button, i) => {
+
+            button.classList.toggle(
+                "active", i === index
+            );
+
+            button.setAttribute(
+                "aria-pressed",
+                String(i === index)
+            );
+        });
+    }
+
+    names.forEach((name, i) => {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.textContent = name;
+        button.onclick = () => showSection(i);
+
+        nav.appendChild(button);
+    });
+
+    showSection(1);
+
+    // Parking filters
+
+    const filters = document.createElement("div");
+
+    filters.className = "spot-filters";
+
+    filters.innerHTML = `
+        <label>
+            Parking area
+            <select id="filter-lot">
+                <option value="">All lots</option>
+            </select>
+        </label>
+
+        <label>
+            Search
+            <input id="filter-search"
+                   type="search"
+                   placeholder="e.g. PF-09-1">
+        </label>
+
+        <label>
+            Status
+            <select id="filter-status">
+                <option value="">All statuses</option>
+                <option value="AVAILABLE">Available</option>
+                <option value="PENDING_ARRIVAL">Pending arrival</option>
+                <option value="OCCUPIED">Occupied</option>
+            </select>
+        </label>
+
+        <label>
+            Rows per page
+            <select id="filter-size">
+                <option>20</option>
+                <option>50</option>
+                <option>100</option>
+            </select>
+        </label>
+    `;
+
+    const table = spots.closest("table");
+
+    table.before(filters);
+
+    // Pagination
+
+    const footer = document.createElement("div");
+
+    footer.className = "spot-pages";
+
+    footer.innerHTML = `
+        <span id="page-info"></span>
+        <button type="button" id="page-prev">
+            Previous
+        </button>
+        <button type="button" id="page-next">
+            Next
+        </button>
+    `;
+
+    table.after(footer);
+
+    const records = id =>
+        [...$(id).rows].filter(
+            row => !row.querySelector(".empty-row")
+        );
+
+    function updateStats() {
+
+        const rows = records("spots-table");
+
+        if ($("lots-table").rows.length) {
+            $("stat-lots").textContent =
+                records("lots-table").length;
+        }
+
+        if ($("nodes-table").rows.length) {
+            $("stat-nodes").textContent =
+                records("nodes-table").length;
+        }
+
+        if (spots.rows.length) {
+
+            $("stat-spots").textContent = rows.length;
+
+            $("stat-available").textContent =
+                rows.filter(row =>
+                    row.cells[5].textContent.trim()
+                    === "AVAILABLE"
+                ).length;
+        }
+    }
+
+    function refreshLotOptions() {
+
+        const select = $("filter-lot");
+        const previous = select.value;
+
+        const values = [...new Set(
+            [...$("spot-lot-select").options]
+                .map(option => option.value)
+                .filter(Boolean)
+                .concat(
+                    records("spots-table")
+                        .map(row =>
+                            row.cells[1].textContent.trim()
+                        )
+                        .filter(Boolean)
+                )
+        )].sort();
+
+        select.replaceChildren(
+            new Option("All lots", "")
+        );
+
+        values.forEach(id => {
+            select.add(new Option(id, id));
+        });
+
+        select.value = values.includes(previous)
+            ? previous
+            : "";
+    }
+
+    function applyFilters() {
+
+        const rows = records("spots-table");
+
+        const lot = $("filter-lot").value;
+        const status = $("filter-status").value;
+
+        const query = $("filter-search").value
+            .trim().toLowerCase();
+
+        const size = Number($("filter-size").value);
+
+        const matches = rows.filter(row => {
+
+            const number =
+                row.cells[0].textContent.trim();
+
+            const id =
+                row.cells[1].textContent.trim();
+
+            const ref =
+                `${id}-${number}`.toLowerCase();
+
+            return (
+                (!lot || id === lot) &&
+
+                (!status ||
+                    row.cells[5].textContent.trim()
+                    === status) &&
+
+                (!query || ref.includes(query))
+            );
+        });
+
+        const pages = Math.max(
+            1, Math.ceil(matches.length / size)
+        );
+
+        page = Math.max(1, Math.min(page, pages));
+
+        rows.forEach(row => {
+            row.hidden = true;
+        });
+
+        matches
+            .slice((page - 1) * size, page * size)
+            .forEach(row => {
+                row.hidden = false;
+            });
+
+        $("page-info").textContent = matches.length
+            ? `${(page - 1) * size + 1}-${Math.min(page * size, matches.length)} of ${matches.length} spaces | Page ${page} of ${pages}`
+            : "No matching spaces";
+
+        $("page-prev").disabled = page === 1;
+        $("page-next").disabled = page === pages;
+    }
+
+    // Add an Edit button while preserving
+    // the original right-click editor.
+
+    function decorateRows() {
+
+        records("spots-table").forEach(row => {
+
+            const cell = row.cells[6];
+
+            if (cell.querySelector(".spot-edit-button")) {
+                return;
+            }
+
+            const button =
+                document.createElement("button");
+
+            button.type = "button";
+            button.className = "spot-edit-button";
+            button.textContent = "Edit";
+
+            button.onclick = () => {
+
+                row.dispatchEvent(
+                    new MouseEvent("contextmenu", {
+                        bubbles: true,
+                        cancelable: true
+                    })
+                );
+            };
+
+            cell.prepend(button);
+        });
+    }
+
+    filters.addEventListener("input", () => {
+        page = 1;
+        applyFilters();
+    });
+
+    filters.addEventListener("change", () => {
+        page = 1;
+        applyFilters();
+    });
+
+    $("page-prev").onclick = () => {
+        page--;
+        applyFilters();
+    };
+
+    $("page-next").onclick = () => {
+        page++;
+        applyFilters();
+    };
+
+    // Maintain filters and statistics
+    // when the original live sync updates the tables.
+
+    const update = () => {
+
+        decorateRows();
+        refreshLotOptions();
+        updateStats();
+        applyFilters();
+    };
+
+    const observer = new MutationObserver(update);
+
+    [
+        "lots-table",
+        "nodes-table",
+        "spots-table",
+        "spot-lot-select"
+    ].forEach(id => {
+
+        observer.observe($(id), {
+            childList: true
+        });
+    });
+
+    update();
+
+    // Confirm deletions
+
+    const originalDeleteLot = deleteLot;
+
+    deleteLot = function(id) {
+
+        if (confirm(`Delete parking lot ${id}?`)) {
+            return originalDeleteLot(id);
+        }
+    };
+
+    const originalDeleteNode = deleteNode;
+
+    deleteNode = function(id) {
+
+        if (confirm(`Delete hardware node ${id}?`)) {
+            return originalDeleteNode(id);
+        }
+    };
+
+    const originalDeleteSpot = deleteSpot;
+
+    deleteSpot = function(id, number) {
+
+        if (confirm(`Delete parking space ${id}-${number}?`)) {
+            return originalDeleteSpot(id, number);
+        }
+    };
+
+    // Display the complete parking reference
+    // in the original edit window.
+
+    const originalEdit = openSpotEditModal;
+
+    openSpotEditModal = function(spot) {
+
+        originalEdit(spot);
+
+        $("edit-modal-title").textContent =
+            `Edit ${spot.parkingLot?.lotId || ""}-${spot.spotNum}`;
+    };
+
+  })();
+
+</script>
+<script>
+
+    // UNIPARK_FINAL_UPGRADE
+
+    (() => {
+
+        const selectors = [
+            "#header-lot-name",
+            "#canvas-header-label",
+            ".lot-card-id",
+            ".lot-card-name",
+            "#lots-table td:nth-child(2)",
+            ".leaflet-tooltip",
+            "#spot-lot-select option"
+        ].join(",");
+
+        function cleanNames() {
+
+            document.querySelectorAll(selectors)
+                .forEach(el => {
+
+                    const old = el.textContent;
+
+                    const updated = old.replace(
+                        /\s*\(Simulation\)/gi, ""
+                    );
+
+                    if (old !== updated) {
+                        el.textContent = updated;
+                    }
+                });
+        }
+
+        cleanNames();
+
+        let scheduled = false;
+
+        const observer = new MutationObserver(() => {
+
+            if (scheduled) return;
+
+            scheduled = true;
+
+            requestAnimationFrame(() => {
+
+                scheduled = false;
+                cleanNames();
+
+            });
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        });
+
+    })();
+
+
+    (() => {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.textContent = "Populate A11 demo occupancy";
+
+        button.style.cssText =
+            "background:#1a5c96;color:white;" +
+            "border:0;border-radius:5px;" +
+            "padding:10px 14px;margin-bottom:14px;" +
+            "cursor:pointer;font:inherit;";
+
+        // Demo occupancy button removed.
+
+        const demoLots = [
+            "PF-09",
+            "PF-10",
+            "PF-11",
+            "PF-12"
+        ];
+
+        button.onclick = async () => {
+
+            if (!confirm(
+                "Mark approximately 30% of A11 spaces occupied for demonstration? Run this only while testing with no other active users."
+            )) {
+                return;
+            }
+
+            button.disabled = true;
+
+            let changed = 0;
+            let failed = 0;
+
+            try {
+
+                const all = await apiCall(
+                    "/api/admin/spots", "GET"
+                );
+
+                for (const id of demoLots) {
+
+                    const spots = all.filter(s =>
+                        s.parkingLot?.lotId === id &&
+                        !s.hardwareNode &&
+                        s.sensorPin == null
+                    );
+
+                    const existing = spots.filter(s =>
+                        s.status === "OCCUPIED"
+                    ).length;
+
+                    const target = Math.round(
+                        spots.length * 0.30
+                    );
+
+                    const candidates = spots.filter(s =>
+                        s.status === "AVAILABLE" &&
+                        !s.heldByDeviceId &&
+                        !s.holdExpiresAt
+                    );
+
+                    // Shuffle the eligible spaces.
+
+                    for (
+                        let i = candidates.length - 1;
+                        i > 0;
+                        i--
+                    ) {
+
+                        const j = Math.floor(
+                            Math.random() * (i + 1)
+                        );
+
+                        [
+                            candidates[i],
+                            candidates[j]
+                        ] = [
+                            candidates[j],
+                            candidates[i]
+                        ];
+                    }
+
+                    const selected = candidates.slice(
+                        0,
+                        Math.max(0,target - existing)
+                    );
+
+                    for (const spot of selected) {
+
+                        try {
+
+                            await apiCall(
+                                `/api/admin/lots/${id}/spots/${spot.spotNum}`,
+                                "PUT",
+                                { status: "OCCUPIED" }
+                            );
+
+                            changed++;
+
+                            button.textContent =
+                                `Updating demo spaces: ${changed}`;
+
+                        } catch(error) {
+
+                            failed++;
+
+                            console.error(error);
+                        }
+                    }
+                }
+
+                alert(
+                    `Demo occupancy updated.\n` +
+                    `${changed} spaces changed.\n` +
+                    `${failed} failed updates.`
+                );
+
+            } catch(error) {
+
+                alert(error.message);
+
+            } finally {
+
+                button.disabled = false;
+
+                button.textContent =
+                    "Populate A11 demo occupancy";
+
+                await loadSpots();
+            }
+        };
+
+    })();
+
+</script>
 </body>
 </html>

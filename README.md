@@ -119,3 +119,48 @@ admin panel, then wire spots to its pins in the designer.
   endpoint to add more; insert extra accounts into `admin_users` with a BCrypt hash.
 - **Token minting:** device registration isn't rate-limited, so one person can mint many device
   tokens and get around the one-spot-per-device rule.
+
+## A11 Frontend and Parking Layout
+
+The frontend has been improved to support parking around building A11.
+
+### Features
+
+- Interactive campus map and building selection.
+- Four parking areas around A11.
+- Real-time parking availability and reservations.
+- Google Maps directions to parking entrances.
+- Improved admin dashboard with filters and pagination.
+- Improved parking lot designer.
+
+### Parking Data
+
+| Parking area | Estimated spaces |
+|---|---:|
+| PF-09 | 105 |
+| PF-10 | 50 |
+| PF-11 | 50 |
+| PF-12 | 105 |
+| Total | 310 |
+
+### Import A11 Parking Data
+
+Start the backend once to allow Flyway to create the database tables.
+
+From the backend directory, open MySQL:
+
+    mysql -u root -p smart_parking
+
+Then execute:
+
+    SOURCE dev/a11-data.sql;
+
+The SQL file adds the A11 parking areas and their layouts without replacing existing parking spot records.
+
+### Integration Notes
+
+- The original Java backend and database schema remain unchanged.
+- The original hardware configuration is preserved.
+- A11 parking spaces are currently unwired demonstration spaces.
+- Parking capacities and map alignment are approximate.
+- The system is intended for an academic project demonstration, not production deployment.

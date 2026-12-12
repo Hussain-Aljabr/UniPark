@@ -340,6 +340,463 @@
     from { transform: scale(0.85); opacity: 0; }
     to { transform: scale(1); opacity: 1; }
   }
+  /* UNIPARK_DRIVER_UPGRADE */
+
+  :root {
+    --brand-blue: #173652;
+    --brand-blue-dark: #102d46;
+    --page-bg: #f1f5f9;
+    --card-border: #dce5ed;
+    --text-primary: #173652;
+    --text-muted: #64748b;
+  }
+
+  #top-accent {
+    height: 4px;
+    background: #4d9bc2;
+  }
+
+  #app-header {
+    height: 64px;
+    padding: 0 4%;
+  }
+
+  .driver-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: white;
+    font-size: 23px;
+    font-weight: 800;
+  }
+
+  .driver-brand img {
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+  }
+
+  #back-btn, #release-btn {
+    border-radius: 8px;
+    padding: 9px 12px;
+  }
+
+  #lot-picker-screen {
+    padding: 26px 3%;
+    align-items: flex-start;
+  }
+
+  .picker-wrap {
+    max-width: 1450px;
+    min-width: 0;
+  }
+
+  .driver-intro {
+    margin-bottom: 24px;
+  }
+
+  .driver-intro h1 {
+    font-size: clamp(26px, 4vw, 39px);
+    margin: 8px 0;
+  }
+
+  .driver-intro p {
+    color: var(--text-muted);
+    margin: 6px 0;
+  }
+
+  .driver-eyebrow {
+    font-size: 11px;
+    letter-spacing: 1px;
+    font-weight: 700;
+  }
+
+  .driver-grid {
+    display: grid;
+    grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .driver-panel {
+    min-width: 0;
+    background: white;
+    padding: 20px;
+    border: 1px solid #dce5ed;
+    border-radius: 16px;
+    box-shadow: 0 3px 12px #17365208;
+  }
+
+  .driver-panel h2 {
+    font-size: 19px;
+    margin: 0 0 8px;
+  }
+
+  .picker-logo {
+    display: none;
+  }
+
+  #lot-search {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .lot-card {
+    border: 1px solid #dce5ed;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 10px;
+  }
+
+  .lot-card:hover {
+    background: #edf5fc;
+    border-color: #8baac5;
+  }
+
+  .lot-card-id {
+    overflow-wrap: anywhere;
+  }
+
+  .availability-bar {
+    height: 7px;
+    background: #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .availability-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 8px;
+  }
+
+  #campus-map {
+    height: clamp(320px, 56vh, 650px);
+    border: 1px solid #dce5ed;
+    border-radius: 12px;
+    background: #e9eff4;
+  }
+
+  .map-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  .map-button {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    background: white;
+    color: #173652;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 12px;
+    cursor: pointer;
+  }
+
+  .map-button:hover {
+    background: #edf5fc;
+  }
+
+  .driver-note {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #64748b;
+  }
+
+  #page-body {
+    background: #f1f5f9;
+    background-image: none;
+  }
+
+  .card {
+    border: 1px solid #dce5ed;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px #17365208;
+  }
+
+  #grid-card, #dashboard {
+    min-height: 0;
+  }
+
+  #dashboard {
+    background: #f8fafc;
+  }
+
+  .driver-toolbar {
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #reservation-clock {
+    color: white;
+    font-weight: bold;
+    white-space: nowrap;
+  }
+
+  #legend-card {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (max-width: 850px) {
+    .driver-grid {
+      grid-template-columns: 1fr;
+    }
+
+    #campus-panel {
+      grid-row: 1;
+    }
+
+    #campus-map {
+      height: 360px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    #app-header {
+      height: auto;
+      min-height: 58px;
+      padding: 8px;
+      flex-wrap: wrap;
+    }
+
+    .driver-brand {
+      font-size: 16px;
+    }
+
+    #header-lot-name {
+      font-size: 12px;
+    }
+
+    #reservation-clock {
+      font-size: 12px;
+    }
+  }
+
+
+  /* UNIPARK_BUILDING_UPGRADE */
+
+  .building-card {
+    width: 100%;
+    padding: 18px;
+    margin-bottom: 12px;
+    text-align: left;
+    background: white;
+    border: 1px solid #dce5ed;
+    border-radius: 12px;
+    cursor: pointer;
+    color: #173652;
+    font: inherit;
+  }
+
+  .building-card:hover {
+    background: #edf5fc;
+    border-color: #8baac5;
+  }
+
+  .building-code {
+    display: inline-block;
+    background: #173652;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  .building-card strong {
+    display: block;
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+
+  .academic-only-image {
+    clip-path: inset(11% 30.5% 29% 2%);
+  }
+
+  #grid-card.has-context {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1fr) minmax(260px, 40%);
+  }
+
+  #dashboard {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  #parking-context {
+    min-width: 0;
+    min-height: 0;
+    padding: 16px;
+    border-left: 1px solid #dce5ed;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: auto;
+  }
+
+  #parking-context h3 {
+    margin: 0;
+    font-size: 17px;
+  }
+
+  #parking-context svg {
+    width: 100%;
+    flex: 1;
+    min-height: 160px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #f1f5f9;
+  }
+
+  @media (max-width: 760px) {
+    #grid-card.has-context {
+      grid-template-columns: 1fr;
+      grid-template-rows:
+        minmax(0, 1fr) minmax(0, 0.8fr);
+    }
+
+    #parking-context {
+      border-left: none;
+      border-top: 1px solid #dce5ed;
+      padding: 10px;
+    }
+
+    #parking-context svg {
+      min-height: 80px;
+    }
+  }
+
+
+  /* UNIPARK_NAVIGATION_UPGRADE */
+
+  #simulation-note {
+    display: none !important;
+  }
+
+  .parking-navigation {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin: 8px 0;
+  }
+
+  .parking-navigation button {
+    padding: 10px 4px;
+    font-size: 12px;
+  }
+
+  .parking-navigation button.active {
+    background: #173652;
+    color: white;
+    border-color: #173652;
+  }
+
+  #parking-context polygon {
+    cursor: pointer;
+    transition: fill-opacity 0.15s;
+  }
+
+  #parking-context polygon:hover,
+  #parking-context polygon:focus {
+    fill: #3b82f6;
+    fill-opacity: 0.35;
+    stroke: #2563eb;
+  }
+
+
+    .parking-view-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin: 8px 0;
+    }
+
+    .parking-view-controls button {
+        border: 1px solid #cbd5e1;
+        background: white;
+        color: #173652;
+        padding: 9px 14px;
+        border-radius: 7px;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .parking-view-controls button.active {
+        background: #173652;
+        color: white;
+        border-color: #173652;
+    }
+
+    #grid-card.has-context {
+        grid-template-columns:
+            minmax(0,1fr) minmax(240px,35%);
+    }
+
+    #dashboard {
+        min-width: 0;
+        background-color: #e7ecf0;
+    }
+
+    #parking-context {
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .parking-navigation {
+        grid-template-columns:
+            repeat(4,minmax(0,1fr));
+    }
+
+    .parking-navigation button {
+        min-width: 0;
+        padding: 10px 2px;
+        white-space: nowrap;
+        font-size: 12px;
+    }
+
+    #dashboard .spot-label {
+        fill: white;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    #parking-view-note {
+        color: #64748b;
+        font-size: 12px;
+        margin: 4px 0;
+    }
+
+    @media(max-width:850px) {
+
+        #grid-card.has-context {
+            grid-template-columns: minmax(0,1fr);
+            grid-template-rows:
+                minmax(0,1fr) minmax(0,.7fr);
+        }
+
+        .parking-navigation {
+            grid-template-columns:
+                repeat(2,minmax(0,1fr));
+        }
+    }
+
 </style>
 </head>
 <body>
@@ -627,7 +1084,7 @@
         const total = lotSpots.length;
         const available = lotSpots.filter((s) => s.status === "AVAILABLE").length;
         const hasMine = lotSpots.some((s) => s.mine);
-        const distanceKm = userPosition
+        const distanceKm = userPosition && !isSimulationLot(l)
           ? haversineKm(userPosition.lat, userPosition.lng, l.entranceLat, l.entranceLng)
           : null;
         lotStats[l.lotId] = { total, available, hasMine, distanceKm };
@@ -739,7 +1196,7 @@
   function updateReleaseButton() {
     const btn = document.getElementById("release-btn");
     if (myReservedSpotNum !== null) {
-      btn.textContent = `Release spot ${myReservedSpotNum}`;
+      btn.textContent = `Release ${lot.lotId}-${myReservedSpotNum}`;
       btn.style.display = "inline-block";
     } else {
       btn.style.display = "none";
@@ -897,7 +1354,7 @@
   // than a large fixed ratio — enough to read as "zoomed in" without
   // cropping an actual spot on a small lot that has barely any bounds to
   // spare.
-  const DEFAULT_ZOOM_RATIO = 0.8;
+  const DEFAULT_ZOOM_RATIO = 1;
 
   function resetViewToFullBounds() {
     const b = computeBounds();
@@ -1322,7 +1779,1137 @@
   document.getElementById("splash-screen")?.addEventListener("click", dismissSplash);
   setTimeout(dismissSplash, 1300);
 
-  // ================== Boot ==================
+  
+  // ===== UniPark driver interface upgrade =====
+
+  const A11_AREAS = [
+    {
+      id: "PF-09",
+      points: [
+        [540,446],[552,446],[552,454],
+        [560,461],[560,520],[540,520]
+      ]
+    },
+    {
+      id: "PF-10",
+      points: [
+        [549,429],[596,429],
+        [596,440],[549,440]
+      ]
+    },
+    {
+      id: "PF-11",
+      points: [
+        [618,429],[661,429],
+        [661,440],[618,440]
+      ]
+    },
+    {
+      id: "PF-12",
+      points: [
+        [657,460],[668,449],[673,449],
+        [673,520],[654,520],[654,465]
+      ]
+    }
+  ];
+
+  function isSimulationLot(item) {
+    return item && (
+      item.lotId === "LOT-EAST" ||
+      /simulation/i.test(item.name || "")
+    );
+  }
+
+  document.title = "UniPark | Driver Dashboard";
+
+  const header = document.getElementById("app-header");
+
+  header.insertAdjacentHTML("afterbegin", `
+    <div class="driver-brand">
+      <img src="/prototype/logo.png" alt="">
+      UniPark
+    </div>
+  `);
+
+  document.getElementById("release-btn")
+    .insertAdjacentHTML("beforebegin", `
+      <span id="reservation-clock" hidden></span>
+    `);
+
+  const picker = document.querySelector(".picker-wrap");
+  const panel = document.createElement("section");
+
+  panel.className = "driver-panel";
+
+  while (picker.firstChild) {
+    panel.appendChild(picker.firstChild);
+  }
+
+  picker.innerHTML = `
+    <div class="driver-intro">
+      <p class="driver-eyebrow">
+        IMAM ABDULRAHMAN BIN FAISAL UNIVERSITY
+      </p>
+      <h1>Find your parking space.</h1>
+      <p></p>
+    </div>
+
+    <div class="driver-grid" id="driver-grid">
+
+      <section class="driver-panel" id="campus-panel">
+
+        <h2>East Campus</h2>
+
+        <p class="driver-note">
+          Building A11 - College parking
+        </p>
+
+        <div class="map-buttons">
+          <button class="map-button" id="locate-a11">
+            Locate A11
+          </button>
+
+          <button class="map-button" id="full-campus">
+            Full campus map
+          </button>
+
+          <button class="map-button" id="reset-campus">
+            Reset view
+          </button>
+        </div>
+
+        <div id="campus-map"></div>
+
+        <div class="map-buttons" id="area-buttons"></div>
+
+        <p id="campus-message" class="driver-note"></p>
+
+        <p class="driver-note">
+          Scroll to zoom. Drag to move.
+          Select a highlighted parking area.
+        </p>
+
+        <p class="driver-note">
+          Map source: Imam Abdulrahman Bin Faisal University.
+          Parking boundaries and capacities require verification.
+        </p>
+
+      </section>
+    </div>
+  `;
+
+  document.getElementById("driver-grid").prepend(panel);
+
+  panel.querySelector("h2").textContent = "Parking lots";
+
+  panel.insertAdjacentHTML("beforeend", `
+    <p class="driver-note">
+      A11 is our pilot area. Availability for simulation
+      lots does not represent physical sensor readings.
+    </p>
+  `);
+
+  let campusMap = null;
+  let showFullCampus = false;
+
+  const campusLayers = new Map();
+
+  const fullCampusBounds = [
+    [0,0],[914,1600]
+  ];
+
+  const a11Bounds = [
+    [914-535,525],
+    [914-415,686]
+  ];
+
+  function openCampusArea(id) {
+    const card = Array.from(
+      document.querySelectorAll(".lot-card")
+    ).find(c => c.dataset.lotId === id);
+
+    if (card) {
+      card.click();
+    } else {
+      document.getElementById("campus-message")
+        .textContent =
+          id + " is not registered or is hidden by your filters.";
+    }
+  }
+
+  function initializeCampusMap() {
+    if (typeof L === "undefined") {
+      document.getElementById("campus-message")
+        .textContent = "Map library unavailable.";
+      return;
+    }
+
+    campusMap = L.map("campus-map", {
+      crs: L.CRS.Simple,
+      minZoom: -4,
+      maxZoom: 3,
+      zoomSnap: 0.25,
+      zoomDelta: 0.5,
+      maxBounds: fullCampusBounds,
+      maxBoundsViscosity: 1,
+      attributionControl: false
+    });
+
+    L.imageOverlay(
+      "/prototype/east-campus-map.webp",
+      fullCampusBounds
+    ).on("error", () => {
+      document.getElementById("campus-message")
+        .textContent = "Campus image could not be loaded.";
+    }).addTo(campusMap);
+
+    campusMap.fitBounds(a11Bounds, {
+      padding: [12,12]
+    });
+
+    for (const area of A11_AREAS) {
+
+      const polygon = L.polygon(
+        area.points.map(([x,y]) => [914-y,x]),
+        {
+          color: "#173652",
+          fillColor: "#64748b",
+          weight: 2,
+          fillOpacity: 0.15
+        }
+      ).addTo(campusMap);
+
+      polygon.bindTooltip(area.id);
+
+      polygon.on("click", () => {
+        openCampusArea(area.id);
+      });
+
+      campusLayers.set(area.id, polygon);
+
+      const button = document.createElement("button");
+
+      button.className = "map-button";
+      button.textContent = area.id;
+
+      button.onclick = () => openCampusArea(area.id);
+
+      document.getElementById("area-buttons")
+        .appendChild(button);
+    }
+
+    document.getElementById("locate-a11").onclick = () => {
+      showFullCampus = false;
+      campusMap.fitBounds(a11Bounds, {
+        padding: [12,12]
+      });
+    };
+
+    document.getElementById("full-campus").onclick = () => {
+      showFullCampus = true;
+      campusMap.fitBounds(fullCampusBounds);
+    };
+
+    document.getElementById("reset-campus").onclick = () => {
+      campusMap.fitBounds(
+        showFullCampus ? fullCampusBounds : a11Bounds
+      );
+    };
+  }
+
+  initializeCampusMap();
+
+  // Preserve the original parking list renderer.
+
+  const originalRenderLotList = renderLotList;
+
+  renderLotList = function () {
+    originalRenderLotList();
+
+    document.querySelectorAll(".lot-card").forEach(card => {
+
+      const id = card.dataset.lotId;
+      const stats = lotStats[id];
+
+      if (!stats) return;
+
+      const color = occupancyColor(
+        stats.available,
+        stats.total
+      );
+
+      const percentage = stats.total
+        ? stats.available / stats.total * 100
+        : 0;
+
+      const bar = document.createElement("div");
+
+      bar.className = "availability-bar";
+
+      const fill = document.createElement("span");
+
+      fill.style.width = percentage + "%";
+      fill.style.background = color;
+
+      bar.appendChild(fill);
+
+      card.querySelector(".lot-card-main")
+        .appendChild(bar);
+    });
+
+    for (const area of A11_AREAS) {
+
+      const stats = lotStats[area.id];
+      const layer = campusLayers.get(area.id);
+
+      if (!layer) continue;
+
+      const color = stats && stats.total
+        ? occupancyColor(stats.available, stats.total)
+        : "#64748b";
+
+      layer.setStyle({
+        color: color,
+        fillColor: color,
+        fillOpacity: 0.20
+      });
+
+      layer.setTooltipContent(
+        stats
+          ? `${area.id}: ${stats.available}/${stats.total} simulated available`
+          : `${area.id}: Not registered`
+      );
+    }
+  };
+
+  // Keep the original parking dashboard.
+
+  const pageBody = document.getElementById("page-body");
+
+  pageBody.insertAdjacentHTML("afterbegin", `
+    <div class="card driver-toolbar">
+
+      <div>
+        <strong>Parking layout</strong>
+        <div id="lot-summary" class="driver-note"></div>
+        <div id="simulation-note" class="driver-note" hidden>
+          Simulation only - physical availability is not verified.
+        </div>
+      </div>
+
+      <div class="map-buttons" style="margin:0">
+        <button class="map-button" id="spot-zoom-out">-</button>
+        <button class="map-button" id="spot-zoom-in">+</button>
+        <button class="map-button" id="spot-reset">
+          Fit spaces
+        </button>
+      </div>
+
+    </div>
+  `);
+
+  function updateReservationClock() {
+
+    const clock = document.getElementById("reservation-clock");
+
+    const spot = myReservedSpotNum === null
+      ? null
+      : spotsByNum[myReservedSpotNum];
+
+    const expiry = spot?.holdExpiresAt
+      ? Date.parse(spot.holdExpiresAt)
+      : NaN;
+
+    clock.hidden = !lot || !spot || !Number.isFinite(expiry);
+
+    if (clock.hidden) return;
+
+    const remaining = Math.max(
+      0,
+      Math.ceil((expiry - Date.now()) / 1000)
+    );
+
+    clock.textContent =
+      "Hold: " +
+      Math.floor(remaining / 60) +
+      ":" +
+      String(remaining % 60).padStart(2,"0");
+  }
+
+  const originalRenderDashboard = renderDashboard;
+
+  renderDashboard = function () {
+
+    originalRenderDashboard();
+
+    const spots = Object.values(spotsByNum);
+
+    const count = status =>
+      spots.filter(s => s.status === status).length;
+
+    document.getElementById("lot-summary").textContent =
+      `${spots.length} spaces | ` +
+      `${count("AVAILABLE")} available | ` +
+      `${count("PENDING_ARRIVAL")} reserved | ` +
+      `${count("OCCUPIED")} occupied`;
+
+    document.getElementById("simulation-note").hidden =
+      !isSimulationLot(lot);
+
+    updateReservationClock();
+  };
+
+  function toolbarZoom(factor) {
+    const rect = svg.getBoundingClientRect();
+
+    zoomBy(
+      factor,
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2
+    );
+  }
+
+  document.getElementById("spot-zoom-in").onclick =
+    () => toolbarZoom(0.8);
+
+  document.getElementById("spot-zoom-out").onclick =
+    () => toolbarZoom(1.25);
+
+  document.getElementById("spot-reset").onclick =
+    resetViewToFullBounds;
+
+  // Hide directions for simulation lots.
+
+  const originalInitMiniMap = initMiniMap;
+
+  initMiniMap = function () {
+
+    const card = document.getElementById("hud-minimap-card");
+
+    if (!lot || isSimulationLot(lot) ||
+        typeof L === "undefined") {
+
+      card.style.display = "none";
+      return;
+    }
+
+    card.style.display = "block";
+
+    originalInitMiniMap();
+
+    requestAnimationFrame(() => {
+      miniMapInstance?.invalidateSize();
+    });
+  };
+
+  // Restore the campus map when returning to the picker.
+
+  const originalBackToLotPicker = backToLotPicker;
+
+  backToLotPicker = function () {
+
+    originalBackToLotPicker();
+
+    updateReservationClock();
+
+    requestAnimationFrame(() => {
+      campusMap?.invalidateSize();
+    });
+  };
+
+  setInterval(updateReservationClock, 1000);
+
+  // Refresh the picker availability while it is open.
+
+  let pickerRefreshing = false;
+
+  async function refreshPickerAvailability() {
+
+    if (lot || pickerRefreshing || !allLots.length) return;
+
+    pickerRefreshing = true;
+
+    try {
+
+      const response = await fetch(
+        `${API_BASE}/api/spots`,
+        { headers: authHeaders() }
+      );
+
+      if (!response.ok) return;
+
+      const spots = await response.json();
+
+      if (lot) return;
+
+      for (const item of allLots) {
+
+        const ss = spots.filter(
+          s => s.lotId === item.lotId
+        );
+
+        lotStats[item.lotId] = {
+          ...lotStats[item.lotId],
+          total: ss.length,
+          available: ss.filter(
+            s => s.status === "AVAILABLE"
+          ).length,
+          hasMine: ss.some(s => s.mine)
+        };
+      }
+
+      renderLotList();
+
+    } catch (error) {
+      console.warn("Availability refresh failed", error);
+    } finally {
+      pickerRefreshing = false;
+    }
+  }
+
+  setInterval(refreshPickerAvailability, 15000);
+
+
+  // ===== Building-centered navigation =====
+
+  const buildingParkingIds = [
+    "PF-09", "PF-10", "PF-11", "PF-12"
+  ];
+
+  const parkingSides = {
+    "PF-09": "West parking",
+    "PF-10": "North-west parking",
+    "PF-11": "North-east parking",
+    "PF-12": "East parking"
+  };
+
+  const academicBounds = [
+    [265,32],
+    [813,1112]
+  ];
+
+  let buildingMode = false;
+  let buildingLayer = null;
+
+  const buildingCard = document.createElement("button");
+
+  buildingCard.className = "building-card";
+  buildingCard.type = "button";
+  buildingCard.hidden = true;
+
+  document.getElementById("lot-list")
+    .before(buildingCard);
+
+  function setBuildingMode(enabled) {
+
+    buildingMode = enabled;
+
+    document.querySelector(".driver-intro h1")
+      .textContent = enabled
+        ? "Parking around A11"
+        : "Choose your destination";
+
+    document.querySelector(".picker-header h2")
+      .textContent = enabled
+        ? "A11 parking areas"
+        : "Buildings";
+
+    document.querySelector("#campus-panel h2")
+      .textContent = enabled
+        ? "Building A11"
+        : "East Campus";
+
+    document.getElementById("lot-search").placeholder =
+      enabled
+        ? "Search parking areas..."
+        : "Search buildings...";
+
+    document.getElementById("area-buttons").hidden =
+      !enabled;
+
+    if (campusMap) {
+
+      for (const layer of campusLayers.values()) {
+        if (enabled) {
+          layer.addTo(campusMap);
+        } else {
+          layer.remove();
+        }
+      }
+
+      if (buildingLayer) {
+        if (enabled) {
+          buildingLayer.remove();
+        } else {
+          buildingLayer.addTo(campusMap);
+        }
+      }
+
+      requestAnimationFrame(() => {
+        campusMap.invalidateSize();
+
+        campusMap.fitBounds(
+          enabled ? a11Bounds : academicBounds,
+          { padding: [12,12] }
+        );
+      });
+    }
+
+    renderLotList();
+  }
+
+  function openA11() {
+
+    searchQuery = "";
+
+    document.getElementById("lot-search")
+      .value = "";
+
+    setBuildingMode(true);
+  }
+
+  buildingCard.onclick = openA11;
+
+  // Group parking areas under their building.
+
+  const previousBuildingRenderer = renderLotList;
+
+  renderLotList = function () {
+
+    previousBuildingRenderer();
+
+    const registered = allLots.filter(
+      item => buildingParkingIds.includes(item.lotId)
+    );
+
+    let total = 0;
+    let available = 0;
+
+    for (const item of registered) {
+
+      total += lotStats[item.lotId]?.total || 0;
+
+      available +=
+        lotStats[item.lotId]?.available || 0;
+    }
+
+    const query = searchQuery.trim().toLowerCase();
+
+    const matchesBuilding =
+      !query ||
+      "a11 computer science information technology"
+        .includes(query) ||
+      buildingParkingIds.some(
+        id => id.toLowerCase().includes(query)
+      );
+
+    const preferred = getPreferredCampusId();
+
+    buildingCard.hidden =
+      buildingMode ||
+      !registered.length ||
+      !matchesBuilding ||
+      (preferred && preferred !== "EAST");
+
+    buildingCard.innerHTML = `
+      <span class="building-code">A11</span>
+
+      <strong>
+        College of Computer Science and IT
+      </strong>
+
+      <p class="driver-note">
+        ${registered.length} parking areas
+      </p>
+
+      <p style="color:#15803d;font-weight:700">
+        ${available} / ${total} available
+      </p>
+
+      <p class="driver-note">
+        Estimated capacity - simulation
+      </p>
+
+      <span>View building parking &rarr;</span>
+    `;
+
+    document.querySelectorAll(
+      "#lot-list .lot-card"
+    ).forEach(card => {
+
+      const id = card.dataset.lotId;
+
+      const belongsToA11 =
+        buildingParkingIds.includes(id);
+
+      card.hidden = belongsToA11
+        ? !buildingMode
+        : buildingMode || id === "LOT-EAST";
+
+      if (belongsToA11) {
+
+        card.querySelector(".lot-card-id")
+          .textContent = showLotIdEnabled
+            ? `${id} - ${parkingSides[id]}`
+            : parkingSides[id];
+      }
+    });
+
+    if (!buildingCard.hidden) {
+      document.getElementById("lot-list-empty")
+        .style.display = "none";
+    }
+  };
+
+  // Restrict the map to the academic campus.
+
+  const campusButton =
+    document.getElementById("full-campus");
+
+  campusButton.textContent = "Campus overview";
+
+  campusButton.onclick = () => {
+    searchQuery = "";
+    document.getElementById("lot-search").value = "";
+    setBuildingMode(false);
+  };
+
+  document.getElementById("locate-a11")
+    .textContent = "View A11";
+
+  document.getElementById("locate-a11")
+    .onclick = openA11;
+
+  document.getElementById("reset-campus")
+    .onclick = () => {
+      campusMap?.fitBounds(
+        buildingMode ? a11Bounds : academicBounds
+      );
+    };
+
+  if (campusMap) {
+
+    campusMap.eachLayer(layer => {
+
+      if (layer instanceof L.ImageOverlay) {
+
+        layer.getElement()
+          ?.classList.add("academic-only-image");
+      }
+    });
+
+    campusMap.setMaxBounds(academicBounds);
+
+    buildingLayer = L.polygon(
+      [
+        [447,565],
+        [447,650],
+        [517,650],
+        [517,565]
+      ].map(([y,x]) => [914-y,x]),
+      {
+        color: "#2563eb",
+        weight: 2,
+        fillColor: "#2563eb",
+        fillOpacity: 0.12
+      }
+    );
+
+    buildingLayer.bindTooltip(
+      "A11 - Computer Science and IT",
+      { sticky: true }
+    );
+
+    buildingLayer.on("click", openA11);
+  }
+
+  // Add the actual surroundings to the lot screen.
+
+  const context = document.createElement("aside");
+
+  context.id = "parking-context";
+  context.hidden = true;
+
+  document.getElementById("grid-card")
+    .appendChild(context);
+
+  function updateParkingContext() {
+
+    const isA11 = lot &&
+      buildingParkingIds.includes(lot.lotId);
+
+    context.hidden = !isA11;
+
+    document.getElementById("grid-card")
+      .classList.toggle("has-context", Boolean(isA11));
+
+    if (!isA11) return;
+
+    const outlines = A11_AREAS.map(area => {
+
+      const selected = area.id === lot.lotId;
+
+      const points = area.points
+        .map(p => p.join(","))
+        .join(" ");
+
+      return `
+        <polygon
+          points="${points}"
+          fill="${selected ? "#22c55e" : "#64748b"}"
+          fill-opacity="${selected ? 0.32 : 0.08}"
+          stroke="${selected ? "#15803d" : "#64748b"}"
+          stroke-width="${selected ? 1.5 : 0.5}"
+        />
+      `;
+    }).join("");
+
+    context.innerHTML = `
+      <h3>Building A11</h3>
+
+      <div class="driver-note">
+        ${lot.lotId} - ${parkingSides[lot.lotId]}
+      </div>
+
+      <svg
+        viewBox="525 415 161 120"
+        role="img"
+        aria-label="Original surroundings of A11"
+      >
+        <image
+          href="/prototype/east-campus-map.webp"
+          width="1600"
+          height="914"
+          preserveAspectRatio="none"
+        />
+
+        ${outlines}
+      </svg>
+
+      <p class="driver-note">
+        Green outline: selected parking area.
+      </p>
+
+      <p class="driver-note">
+        Select an individual space in the
+        parking layout beside this map.
+      </p>
+
+      <p class="driver-note">
+        Map source: Imam Abdulrahman
+        Bin Faisal University.
+      </p>
+    `;
+  }
+
+  const previousOpenLot = openDashboardForLot;
+
+  openDashboardForLot = function (pickedLot) {
+
+    previousOpenLot(pickedLot);
+
+    updateParkingContext();
+  };
+
+  const previousContextRenderer = renderDashboard;
+
+  renderDashboard = function () {
+
+    previousContextRenderer();
+
+    updateParkingContext();
+  };
+
+  const previousTitle = setMapTitle;
+
+  setMapTitle = function () {
+
+    previousTitle();
+
+    if (lot && buildingParkingIds.includes(lot.lotId)) {
+
+      document.getElementById("header-lot-name")
+        .textContent = showLotIdEnabled
+          ? `A11 / ${lot.lotId} / ${parkingSides[lot.lotId]}`
+          : `A11 / ${parkingSides[lot.lotId]}`;
+    }
+  };
+
+  setBuildingMode(false);
+
+
+  // ===== Direct parking navigation =====
+
+  // Remove the additional explanatory messages.
+
+  document.querySelectorAll(".driver-note")
+    .forEach(element => {
+      if (element.textContent.trim()
+          .startsWith("A11 is our pilot area.")) {
+        element.remove();
+      }
+    });
+
+  document.getElementById("simulation-note")
+    .textContent = "";
+
+  let reservationBusy = false;
+  let lotLoadVersion = 0;
+
+  // Prevent switching during a reservation request.
+
+  const savedClaimSpot = claimSpot;
+
+  claimSpot = async function (spotNum) {
+    if (reservationBusy) return;
+
+    reservationBusy = true;
+
+    try {
+      await savedClaimSpot(spotNum);
+    } finally {
+      reservationBusy = false;
+    }
+  };
+
+  const savedReleaseSpot = releaseSpot;
+
+  releaseSpot = async function (spotNum) {
+    if (reservationBusy) return;
+
+    reservationBusy = true;
+
+    try {
+      await savedReleaseSpot(spotNum);
+    } finally {
+      reservationBusy = false;
+    }
+  };
+
+  // Safely load the selected parking area.
+
+  loadSpotsForCurrentLot = async function () {
+
+    const id = lot.lotId;
+    const version = ++lotLoadVersion;
+
+    try {
+
+      const response = await fetch(
+        `${API_BASE}/api/spots`,
+        { headers: authHeaders() }
+      );
+
+      if (!response.ok) {
+        throw new Error("Could not load parking spaces.");
+      }
+
+      const spots = await response.json();
+
+      if (!lot || lot.lotId !== id ||
+          version !== lotLoadVersion) return;
+
+      const lotSpots = spots.filter(
+        spot => spot.lotId === id
+      );
+
+      spotsByNum = {};
+
+      lotSpots.forEach(spot => {
+        spotsByNum[spot.spotNum] = spot;
+      });
+
+      const mine = lotSpots.find(spot => spot.mine);
+
+      myReservedSpotNum = mine
+        ? mine.spotNum
+        : null;
+
+      updateReleaseButton();
+      renderDashboard();
+
+    } catch (error) {
+
+      if (lot && lot.lotId === id &&
+          version === lotLoadVersion) {
+
+        document.getElementById("lot-summary")
+          .textContent = error.message;
+      }
+    }
+  };
+
+  // Clear the old visual layout before loading another lot.
+
+  const savedOpenDashboard = openDashboardForLot;
+
+  openDashboardForLot = function (pickedLot) {
+
+    if (reservationBusy) {
+      alert("Please wait for the reservation request to finish.");
+      return;
+    }
+
+    if (lot?.lotId === pickedLot.lotId) return;
+
+    spotsByNum = {};
+    myReservedSpotNum = null;
+    currentViewBox = null;
+    baseViewBox = null;
+
+    svg.innerHTML = "";
+
+    updateReleaseButton();
+    updateReservationClock();
+
+    document.getElementById("lot-summary")
+      .textContent = "Loading parking spaces...";
+
+    savedOpenDashboard(pickedLot);
+  };
+
+  const savedBackNavigation = backToLotPicker;
+
+  backToLotPicker = function () {
+
+    if (reservationBusy) return;
+
+    lotLoadVersion++;
+
+    savedBackNavigation();
+  };
+
+  function switchParkingArea(id) {
+
+    const picked = allLots.find(
+      item => item.lotId === id
+    );
+
+    if (!picked) {
+      alert("Parking area is not registered.");
+      return;
+    }
+
+    openDashboardForLot(picked);
+  }
+
+  // Add clickable buttons and polygons to the A11 map.
+
+  const savedParkingContext = updateParkingContext;
+
+  let contextLotId = null;
+
+  updateParkingContext = function () {
+
+    const id = lot?.lotId;
+
+    if (id && contextLotId === id &&
+        !context.hidden) return;
+
+    savedParkingContext();
+
+    contextLotId = id;
+
+    if (!id || !buildingParkingIds.includes(id)) {
+      return;
+    }
+
+    const navigation = document.createElement("div");
+
+    navigation.className = "parking-navigation";
+
+    for (const areaId of buildingParkingIds) {
+
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.className = "map-button";
+      button.textContent = areaId;
+
+      if (areaId === id) {
+        button.classList.add("active");
+      }
+
+      button.setAttribute(
+        "aria-pressed",
+        String(areaId === id)
+      );
+
+      button.onclick = () => {
+        switchParkingArea(areaId);
+      };
+
+      navigation.appendChild(button);
+    }
+
+    const map = context.querySelector("svg");
+
+    map.before(navigation);
+
+    map.querySelectorAll("polygon")
+      .forEach((polygon, index) => {
+
+        const areaId = A11_AREAS[index].id;
+
+        polygon.setAttribute("tabindex", "0");
+        polygon.setAttribute("role", "button");
+
+        polygon.setAttribute(
+          "aria-label",
+          `Open ${areaId}`
+        );
+
+        polygon.addEventListener("click", () => {
+          switchParkingArea(areaId);
+        });
+
+        polygon.addEventListener("keydown", event => {
+
+          if (event.key === "Enter" ||
+              event.key === " ") {
+
+            event.preventDefault();
+
+            switchParkingArea(areaId);
+          }
+        });
+
+        const title = document.createElementNS(
+          NS, "title"
+        );
+
+        title.textContent = areaId;
+        polygon.appendChild(title);
+      });
+
+    context.querySelectorAll("p").forEach(p => {
+
+      if (p.textContent.trim()
+          .startsWith("Green outline:")) {
+
+        p.textContent = "Select a parking area to switch.";
+      }
+    });
+  };
+
+  // Preserve the existing simulation designation in lot names.
+
+  const savedNavigationTitle = setMapTitle;
+
+  setMapTitle = function () {
+
+    savedNavigationTitle();
+
+    if (lot &&
+        buildingParkingIds.includes(lot.lotId) &&
+        /simulation/i.test(lot.name || "")) {
+
+      document.getElementById("header-lot-name")
+        .textContent += " (Simulation)";
+    }
+  };
+
+// ================== Boot ==================
   (async function init() {
     await ensureDeviceToken();
     connectStomp(); // connected once regardless of screen — handlers self-guard on `lot` being set
@@ -1331,5 +2918,444 @@
   })();
 </script>
 
+<script>
+
+    // UNIPARK_FINAL_UPGRADE
+
+    (() => {
+
+        const selectors = [
+            "#header-lot-name",
+            "#canvas-header-label",
+            ".lot-card-id",
+            ".lot-card-name",
+            "#lots-table td:nth-child(2)",
+            ".leaflet-tooltip",
+            "#spot-lot-select option"
+        ].join(",");
+
+        function cleanNames() {
+
+            document.querySelectorAll(selectors)
+                .forEach(el => {
+
+                    const old = el.textContent;
+
+                    const updated = old.replace(
+                        /\s*\(Simulation\)/gi, ""
+                    );
+
+                    if (old !== updated) {
+                        el.textContent = updated;
+                    }
+                });
+        }
+
+        cleanNames();
+
+        let scheduled = false;
+
+        const observer = new MutationObserver(() => {
+
+            if (scheduled) return;
+
+            scheduled = true;
+
+            requestAnimationFrame(() => {
+
+                scheduled = false;
+                cleanNames();
+
+            });
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        });
+
+    })();
+
+
+    (() => {
+
+        const $ = id => document.getElementById(id);
+
+        const areas = {
+
+            "PF-09": [540,446,560,520],
+
+            "PF-10": [549,429,596,440],
+
+            "PF-11": [618,429,661,440],
+
+            "PF-12": [654,449,673,520]
+        };
+
+        let mode = "map";
+
+        const supported = () =>
+            Boolean(lot && areas[lot.lotId]);
+
+        // Remove unnecessary homepage text.
+
+        document.querySelectorAll(".driver-intro p")
+            .forEach(p => {
+
+                if (p.textContent.includes(
+                    "Explore parking areas around building A11"
+                )) {
+                    p.remove();
+                }
+            });
+
+        // Add view controls.
+
+        const controls = document.createElement("div");
+
+        controls.className = "parking-view-controls";
+
+        controls.innerHTML = `
+            <button type="button" data-view="map">
+                Map View
+            </button>
+
+            <button type="button" data-view="layout">
+                Layout View
+            </button>
+        `;
+
+        const note = document.createElement("div");
+
+        note.id = "parking-view-note";
+
+        // Map View is the only displayed view.
+
+        function updateControls() {
+
+            controls.style.display =
+                supported() ? "" : "none";
+
+            note.textContent = !supported()
+                ? ""
+                : mode === "map"
+                    ? "Approximate map alignment | Demo availability"
+                    : "Demo availability";
+
+            controls.querySelectorAll("button")
+                .forEach(button => {
+
+                    const active =
+                        button.dataset.view === mode;
+
+                    button.classList.toggle(
+                        "active", active
+                    );
+
+                    button.setAttribute(
+                        "aria-pressed", String(active)
+                    );
+                });
+        }
+
+        // Use the existing parking coordinates.
+
+        const originalBounds = computeBounds;
+
+        function getMapGeometry() {
+
+            if (!supported() ||
+                !Object.keys(spotsByNum).length) {
+
+                return null;
+            }
+
+            const [x1,y1,x2,y2] = areas[lot.lotId];
+
+            const b = originalBounds();
+
+            const w = b.maxX - b.minX;
+            const h = b.maxY - b.minY;
+
+            const scale = Math.min(
+                (x2 - x1) / w,
+                (y2 - y1) / h
+            ) * 0.94;
+
+            const worldCX =
+                (b.minX + b.maxX) / 2;
+
+            const worldCY =
+                (b.minY + b.maxY) / 2;
+
+            const mapCX = (x1 + x2) / 2;
+            const mapCY = (y1 + y2) / 2;
+
+            const crop = {
+                x: x1 - 9,
+                y: y1 - 9,
+                w: x2 - x1 + 18,
+                h: y2 - y1 + 18
+            };
+
+            return {
+
+                crop,
+
+                x: worldCX +
+                    (crop.x - mapCX) / scale,
+
+                y: worldCY +
+                    (crop.y - mapCY) / scale,
+
+                w: crop.w / scale,
+
+                h: crop.h / scale
+            };
+        }
+
+        computeBounds = function() {
+
+            const g = mode === "map"
+                ? getMapGeometry()
+                : null;
+
+            if (!g) return originalBounds();
+
+            return {
+                minX: g.x,
+                minY: g.y,
+                maxX: g.x + g.w,
+                maxY: g.y + g.h
+            };
+        };
+
+        function svgElement(tag, attributes) {
+
+            const el = document.createElementNS(
+                NS, tag
+            );
+
+            Object.entries(attributes)
+                .forEach(([key,value]) => {
+
+                    el.setAttribute(key, value);
+                });
+
+            return el;
+        }
+
+        // Option A: map behind existing parking spaces.
+
+        function drawCampusBackground() {
+
+            const g = getMapGeometry();
+
+            if (!g) return;
+
+            const background = svgElement("svg", {
+
+                x: g.x,
+                y: g.y,
+                width: g.w,
+                height: g.h,
+
+                viewBox:
+                    `${g.crop.x} ${g.crop.y} ${g.crop.w} ${g.crop.h}`,
+
+                "pointer-events": "none"
+            });
+
+            const image = svgElement("image", {
+
+                href: "/prototype/east-campus-map.webp",
+                x: 0,
+                y: 0,
+                width: 1600,
+                height: 914,
+                preserveAspectRatio: "none"
+            });
+
+            background.appendChild(image);
+
+            svg.prepend(background);
+        }
+
+        // Option B: clean parking surface.
+
+        function drawLayoutBackground() {
+
+            const b = originalBounds();
+
+            const surface = svgElement("rect", {
+
+                x: b.minX,
+                y: b.minY,
+
+                width: b.maxX - b.minX,
+
+                height: b.maxY - b.minY,
+
+                rx: 20,
+
+                fill: "#c7cfd3",
+                stroke: "#89949e",
+                "stroke-width": 3,
+                "pointer-events": "none"
+            });
+
+            svg.prepend(surface);
+        }
+
+        // Preserve the original reservation event handlers.
+
+        const previousRenderer = renderDashboard;
+
+        renderDashboard = function() {
+
+            previousRenderer();
+
+            updateControls();
+
+            if (!supported()) return;
+
+            if (!Object.keys(spotsByNum).length) {
+                return;
+            }
+
+            if (mode === "map") {
+                drawCampusBackground();
+            } else {
+                drawLayoutBackground();
+            }
+
+            svg.querySelectorAll(".spot-rect")
+                .forEach(rect => {
+
+                    const number =
+                        rect.dataset.spotNum;
+
+                    const spot = spotsByNum[number];
+
+                    if (!spot) return;
+
+                    const title = svgElement(
+                        "title", {}
+                    );
+
+                    title.textContent =
+                        `${lot.lotId}-${number}: ${spot.status}`;
+
+                    rect.appendChild(title);
+                });
+        };
+
+        controls.querySelectorAll("button")
+            .forEach(button => {
+
+                button.onclick = () => {
+
+                    mode = button.dataset.view;
+
+                    currentViewBox = null;
+                    baseViewBox = null;
+
+                    renderDashboard();
+                };
+            });
+
+        const previousOpen = openDashboardForLot;
+
+        openDashboardForLot = function(picked) {
+
+            previousOpen(picked);
+
+            updateControls();
+        };
+
+        // Retain a short availability clarification
+        // without changing the stored parking names.
+
+        const intro = document.querySelector(
+            ".driver-intro"
+        );
+
+        if (intro) {
+
+            const demoNote =
+                document.createElement("p");
+
+            demoNote.style.fontSize = "12px";
+
+            demoNote.style.color = "#64748b";
+
+            demoNote.textContent =
+                "A11 availability is demo data.";
+
+            // Homepage demo sentence removed.
+        }
+
+        updateControls();
+
+    })();
+
+</script>
+<script>
+    // UNIPARK_GPS_UPGRADE
+
+    (() => {
+
+        const link = document.createElement("a");
+
+        link.textContent = "Get directions";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        link.style.cssText =
+            "display:none;background:#173652;" +
+            "color:white;padding:10px 16px;" +
+            "border-radius:7px;text-decoration:none;" +
+            "font-weight:600;margin-top:10px;";
+
+        document.getElementById("lot-summary")
+            .after(link);
+
+        function updateDirections() {
+
+            const supported = [
+                "PF-09",
+                "PF-10",
+                "PF-11",
+                "PF-12"
+            ];
+
+            if (!lot || !supported.includes(lot.lotId)) {
+                link.style.display = "none";
+                return;
+            }
+
+            const destination =
+                `${lot.entranceLat},${lot.entranceLng}`;
+
+            link.href =
+                "https://www.google.com/maps/dir/" +
+                "?api=1&travelmode=driving&destination=" +
+                encodeURIComponent(destination);
+
+            link.style.display = "inline-block";
+        }
+
+        const previousInit = initMiniMap;
+
+        initMiniMap = function() {
+            previousInit();
+            updateDirections();
+        };
+
+        updateDirections();
+
+    })();
+</script>
 </body>
 </html>

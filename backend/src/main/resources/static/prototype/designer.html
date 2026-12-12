@@ -198,6 +198,107 @@
     display: flex; justify-content: flex-end; gap: 8px;
   }
   #export-modal .modal-footer button, #row-modal .modal-footer button { width: auto; padding: 7px 14px; }
+
+    /* UNIPARK_DESIGNER_UPGRADE */
+
+    #designer-search {
+        margin-bottom: 16px;
+        padding: 11px 12px;
+        border: 1px solid #aab8c5;
+        border-radius: 6px;
+    }
+
+    #designer-search-empty {
+        color: var(--text-muted);
+        font-size: 13px;
+        margin-bottom: 14px;
+    }
+
+    .lot-card[hidden],
+    #designer-reference[hidden] {
+        display: none !important;
+    }
+
+    #canvas-wrap {
+        min-width: 0;
+    }
+
+    #designer-reference {
+        width: 30%;
+        max-width: 420px;
+        min-width: 220px;
+        flex-shrink: 0;
+        padding: 16px;
+        box-sizing: border-box;
+        background: white;
+        border-left: 1px solid #b5c4d2;
+        overflow-y: auto;
+    }
+
+    #designer-reference h3 {
+        font-size: 17px;
+        margin: 0 0 8px;
+    }
+
+    #designer-reference svg {
+        width: 100%;
+        background: #eef3f8;
+        border-radius: 6px;
+    }
+
+    #designer-reference p {
+        color: var(--text-muted);
+        font-size: 12px;
+    }
+
+    #designer-save-status {
+        padding: 8px 10px;
+        margin-bottom: 12px;
+        border-radius: 5px;
+        background: #eef3f8;
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    #designer-save-status.dirty {
+        background: #fff6e0;
+        color: #805b00;
+    }
+
+    details.designer-help {
+        font-size: 12px;
+        margin-top: 12px;
+    }
+
+    details.designer-help summary {
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .panel {
+        border-color: #bac6d0;
+        border-radius: 5px;
+    }
+
+    .panel-title {
+        border-color: #bac6d0;
+    }
+
+    @media(max-width:900px) {
+        #designer-reference {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            width: 45%;
+            z-index: 5;
+            box-shadow: 0 3px 12px #0002;
+        }
+
+        #layout {
+            position: relative;
+        }
+    }
+
 </style>
 </head>
 <body>
@@ -908,7 +1009,7 @@
     restoreScene(snapshot);
     restoringHistory = false;
     showToast("Undid last change");
-    if (currentLot) syncLayoutToBackend();
+    // Changes are saved using Save Layout.
   }
 
   function redo() {
@@ -922,7 +1023,7 @@
     restoreScene(snapshot);
     restoringHistory = false;
     showToast("Redid change");
-    if (currentLot) syncLayoutToBackend();
+    // Changes are saved using Save Layout.
   }
 
   // ================== Backend sync ("Save Layout") ==================
@@ -937,6 +1038,12 @@
                              // the other's PUT is about to touch ("Unknown spot")
 
   async function syncLayoutToBackend() {
+
+    if (!designerLoaded || designerOpening) {
+        showToast("Load the layout successfully before saving", true);
+        return;
+    }
+
     if (!currentLot) {
       showToast("Pick or create a real lot to save (not a blank canvas)", true);
       return;
@@ -1033,7 +1140,20 @@
         failedIds
       });
 
-      if (failedIds.length) {
+      
+    if (!failedIds.length) {
+
+        const changedIds = new Map(reassignments);
+
+        designerSaved = designerSignature(
+            localSpots.map(s => ({
+                ...s,
+                spotNum: changedIds.get(s.spotNum) ?? s.spotNum
+            }))
+        );
+    }
+
+if (failedIds.length) {
         showToast(`Saved with errors on: ${failedIds.join(", ")}`, true);
       } else if (reassignments.length) {
         showToast(`Saved, but ${reassignments.length} id(s) collided and were reassigned: ${reassignments.map(([o, n]) => `${o}→${n}`).join(", ")}`, true);
@@ -1522,12 +1642,554 @@
 
   document.getElementById("export-btn").addEventListener("click", exportJson);
 
-  // ================== Boot ==================
+  
+    // ===== Designer improvements =====
+
+    const dGet = id => document.getElementById(id);
+
+    let designerOpening = false;
+    let designerLoaded = false;
+    let designerSaved = null;
+
+    function designerActive() {
+        return dGet("layout").style.display === "flex";
+    }
+
+    // Search parking lots.
+
+    const search = document.createElement("input");
+
+    search.id = "designer-search";
+    search.type = "text";
+    search.placeholder = "Search by lot ID, name or building...";
+    search.setAttribute("aria-label", "Search parking lots");
+
+    const searchEmpty = document.createElement("div");
+
+    searchEmpty.id = "designer-search-empty";
+    searchEmpty.textContent = "No matching parking lots.";
+    searchEmpty.hidden = true;
+
+    dGet("lot-list").before(search);
+    dGet("lot-list").after(searchEmpty);
+
+    function filterDesignerLots() {
+
+        const query = search.value.trim().toLowerCase();
+
+        const cards = [
+            ...dGet("lot-list").querySelectorAll(".lot-card")
+        ];
+
+        let visible = 0;
+
+        cards.forEach(card => {
+
+            const matches = card.textContent
+                .toLowerCase()
+                .includes(query);
+
+            card.hidden = !matches;
+
+            if (matches) visible++;
+        });
+
+        searchEmpty.hidden =
+            !query || !cards.length || visible > 0;
+    }
+
+    search.addEventListener("input", filterDesignerLots);
+
+    new MutationObserver(filterDesignerLots)
+        .observe(dGet("lot-list"), {
+            childList: true
+        });
+
+    // Keep the original instructions,
+    // but make them collapsible.
+
+    const hints = document.querySelector(".hint-list");
+
+    const help = document.createElement("details");
+
+    help.className = "designer-help";
+
+    const helpTitle = document.createElement("summary");
+
+    helpTitle.textContent = "Keyboard shortcuts and controls";
+
+    hints.before(help);
+    help.append(helpTitle, hints);
+
+    dGet("preview-note").innerHTML =
+        "Changes are local until you click <strong>Save Layout</strong>. Hardware assignments save separately.";
+
+    // Show whether the layout has unsaved changes.
+
+    const saveStatus = document.createElement("div");
+
+    saveStatus.id = "designer-save-status";
+    saveStatus.textContent = "No layout selected";
+
+    dGet("preview-note").after(saveStatus);
+
+    function designerSignature(records) {
+
+        return JSON.stringify(
+            records.map(s => ({
+                spotNum: s.spotNum,
+                x: s.x,
+                y: s.y,
+                rotation: s.rotation
+            })).sort((a,b) => a.spotNum - b.spotNum)
+        );
+    }
+
+    function designerCurrentSignature() {
+
+        const records = layer.find(".spot").map(node => {
+
+            const t = worldTransform(node);
+
+            return {
+                spotNum: node.getAttr("spotNum"),
+                x: round2(t.x),
+                y: round2(t.y),
+                rotation: round2(normalizeAngle(t.rotation))
+            };
+        });
+
+        return designerSignature(records);
+    }
+
+    function designerDirty() {
+
+        return designerActive() &&
+            designerLoaded &&
+            designerSaved !== null &&
+            designerSaved !== designerCurrentSignature();
+    }
+
+    function updateDesignerStatus() {
+
+        if (!designerActive()) return;
+
+        const dirty = designerDirty();
+
+        saveStatus.classList.toggle("dirty", dirty);
+
+        saveStatus.textContent = designerOpening
+            ? "Loading layout..."
+            : syncInFlight
+                ? "Saving layout..."
+                : !designerLoaded
+                    ? "Layout not loaded - saving disabled"
+                    : dirty
+                        ? "Unsaved changes"
+                        : currentLot
+                            ? "Layout saved"
+                            : "Blank canvas - not saveable";
+    }
+
+    setInterval(updateDesignerStatus, 350);
+
+    // Automatically fit all parking spaces.
+
+    function fitDesignerSpaces() {
+
+        const nodes = layer.find(".spot");
+
+        if (!nodes.length) {
+
+            stage.scale({ x: 1, y: 1 });
+            stage.position({ x: 0, y: 0 });
+
+            updateZoomLabel(1);
+            stage.batchDraw();
+
+            return;
+        }
+
+        const boxes = nodes.map(node =>
+            node.getClientRect({ relativeTo: layer })
+        );
+
+        const left = Math.min(...boxes.map(b => b.x));
+        const top = Math.min(...boxes.map(b => b.y));
+
+        const right = Math.max(
+            ...boxes.map(b => b.x + b.width)
+        );
+
+        const bottom = Math.max(
+            ...boxes.map(b => b.y + b.height)
+        );
+
+        const width = Math.max(1, right - left);
+        const height = Math.max(1, bottom - top);
+
+        const scale = Math.max(
+            MIN_SCALE,
+            Math.min(
+                MAX_SCALE,
+                1.5,
+                Math.max(1, stage.width() - 60) / width,
+                Math.max(1, stage.height() - 60) / height
+            )
+        );
+
+        stage.scale({ x: scale, y: scale });
+
+        stage.position({
+            x: stage.width() / 2 -
+                (left + width / 2) * scale,
+
+            y: stage.height() / 2 -
+                (top + height / 2) * scale
+        });
+
+        updateZoomLabel(scale);
+        stage.batchDraw();
+    }
+
+    const fitButton = document.createElement("button");
+
+    fitButton.type = "button";
+    fitButton.className = "btn-secondary";
+    fitButton.textContent = "Fit all spaces";
+    fitButton.onclick = fitDesignerSpaces;
+
+    dGet("zoom-reset-btn")
+        .closest(".btn-row")
+        .after(fitButton);
+
+    // Original university map as a reference.
+
+    const designerAreas = [
+        {
+            id: "PF-09",
+            points: "540,446 552,446 552,454 560,461 560,520 540,520"
+        },
+        {
+            id: "PF-10",
+            points: "549,429 596,429 596,440 549,440"
+        },
+        {
+            id: "PF-11",
+            points: "618,429 661,429 661,440 618,440"
+        },
+        {
+            id: "PF-12",
+            points: "657,460 668,449 673,449 673,520 654,520 654,465"
+        }
+    ];
+
+    const reference = document.createElement("aside");
+
+    reference.id = "designer-reference";
+    reference.hidden = true;
+
+    dGet("layout").appendChild(reference);
+
+    const mapButton = document.createElement("button");
+
+    mapButton.type = "button";
+    mapButton.className = "btn-secondary";
+    mapButton.textContent = "Show campus map";
+    mapButton.hidden = true;
+
+    fitButton.after(mapButton);
+
+    function updateDesignerMap() {
+
+        const id = currentLot?.lotId;
+
+        const supported = designerAreas.some(
+            area => area.id === id
+        );
+
+        mapButton.style.display =
+            supported ? "" : "none";
+
+        if (!supported) {
+
+            reference.hidden = true;
+            reference.innerHTML = "";
+
+            return;
+        }
+
+        const outlines = designerAreas.map(area => {
+
+            const selected = area.id === id;
+
+            return `
+                <polygon
+                    points="${area.points}"
+                    fill="${selected ? "#22c55e" : "#64748b"}"
+                    fill-opacity="${selected ? 0.32 : 0.08}"
+                    stroke="${selected ? "#15803d" : "#64748b"}"
+                    stroke-width="${selected ? 1.5 : 0.5}"
+                />
+            `;
+        }).join("");
+
+        reference.innerHTML = `
+            <h3>Building A11</h3>
+            <p>Selected area: ${id}</p>
+
+            <svg viewBox="525 415 161 120"
+                 role="img"
+                 aria-label="A11 parking surroundings">
+
+                <image
+                    href="/prototype/east-campus-map.webp"
+                    width="1600"
+                    height="914"
+                    preserveAspectRatio="none"
+                />
+
+                ${outlines}
+            </svg>
+
+            <p>Green outline: selected parking area.</p>
+
+            <p>Reference map - separate from the editing canvas.</p>
+        `;
+    }
+
+    mapButton.hidden = false;
+
+    mapButton.onclick = () => {
+
+        reference.hidden = !reference.hidden;
+
+        mapButton.textContent = reference.hidden
+            ? "Show campus map"
+            : "Hide campus map";
+
+        syncStageSize();
+        fitDesignerSpaces();
+    };
+
+    // Only allow saving after the original
+    // parking spaces have loaded successfully.
+
+    const originalLoadDesignerSpots = loadSpotsForLot;
+
+    loadSpotsForLot = async function(lotId) {
+
+        await originalLoadDesignerSpots(lotId);
+
+        designerLoaded = true;
+    };
+
+    // Fit the editor when a parking lot is opened.
+
+    const originalDesignerOpen = openCanvasForLot;
+
+    openCanvasForLot = async function(pickedLot) {
+
+        if (designerOpening || syncInFlight) return;
+
+        designerOpening = true;
+        designerLoaded = false;
+        designerSaved = null;
+
+        dGet("layout").inert = true;
+
+        reference.hidden = true;
+        mapButton.textContent = "Show campus map";
+
+        try {
+
+            await originalDesignerOpen(pickedLot);
+
+            if (!pickedLot) designerLoaded = true;
+
+            if (designerLoaded) {
+
+                designerSaved =
+                    designerCurrentSignature();
+            }
+
+            updateDesignerMap();
+
+            syncStageSize();
+            fitDesignerSpaces();
+
+        } finally {
+
+            designerOpening = false;
+            dGet("layout").inert = false;
+
+            dGet("save-layout-btn").disabled =
+                !designerLoaded || !currentLot;
+
+            updateDesignerStatus();
+        }
+    };
+
+    // Warn before changing parking lots.
+
+    dGet("change-lot-link").addEventListener(
+        "click",
+        event => {
+
+            if (designerOpening || syncInFlight) {
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                return;
+            }
+
+            if (designerDirty() &&
+                !confirm("Discard unsaved layout changes?")) {
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        },
+        true
+    );
+
+    dGet("change-lot-link").addEventListener(
+        "click",
+        () => {
+
+            designerSaved = null;
+            designerLoaded = false;
+
+            reference.hidden = true;
+
+            dGet("canvas-header-label")
+                .textContent = "Lot Designer";
+
+            search.value = "";
+        }
+    );
+
+    // Warn before closing or refreshing the page.
+
+    window.addEventListener("beforeunload", event => {
+
+        if (designerDirty() || syncInFlight) {
+
+            event.preventDefault();
+            event.returnValue = "";
+        }
+    });
+
+    // Block editing during a backend save,
+    // or while the lot is still loading.
+
+    dGet("layout").addEventListener(
+        "pointerdown",
+        event => {
+
+            if (syncInFlight || designerOpening) {
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        },
+        true
+    );
+
+    dGet("layout").addEventListener(
+        "click",
+        event => {
+
+            if (syncInFlight || designerOpening) {
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        },
+        true
+    );
+
+    window.addEventListener(
+        "keydown",
+        event => {
+
+            if (!designerActive() ||
+                designerOpening ||
+                syncInFlight) {
+
+                event.stopImmediatePropagation();
+            }
+        },
+        true
+    );
+
+// ================== Boot ==================
   updateZoomLabel(1);
   updateSpotCount();
   renderSelectedPanel();
   loadLotPicker();
 </script>
 
+<script>
+
+    // UNIPARK_FINAL_UPGRADE
+
+    (() => {
+
+        const selectors = [
+            "#header-lot-name",
+            "#canvas-header-label",
+            ".lot-card-id",
+            ".lot-card-name",
+            "#lots-table td:nth-child(2)",
+            ".leaflet-tooltip",
+            "#spot-lot-select option"
+        ].join(",");
+
+        function cleanNames() {
+
+            document.querySelectorAll(selectors)
+                .forEach(el => {
+
+                    const old = el.textContent;
+
+                    const updated = old.replace(
+                        /\s*\(Simulation\)/gi, ""
+                    );
+
+                    if (old !== updated) {
+                        el.textContent = updated;
+                    }
+                });
+        }
+
+        cleanNames();
+
+        let scheduled = false;
+
+        const observer = new MutationObserver(() => {
+
+            if (scheduled) return;
+
+            scheduled = true;
+
+            requestAnimationFrame(() => {
+
+                scheduled = false;
+                cleanNames();
+
+            });
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        });
+
+    })();
+
+</script>
 </body>
 </html>
