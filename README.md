@@ -156,11 +156,3 @@ Then execute:
     SOURCE dev/a11-data.sql;
 
 The SQL file adds the A11 parking areas and their layouts without replacing existing parking spot records.
-
-### Integration Notes
-
-- The original Java backend and database schema remain unchanged.
-- The original hardware configuration is preserved.
-- A11 parking spaces are currently unwired demonstration spaces.
-- Parking capacities and map alignment are approximate.
-- The system is intended for an academic project demonstration, not production deployment.
