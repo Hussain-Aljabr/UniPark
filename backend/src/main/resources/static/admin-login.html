@@ -469,7 +469,7 @@
         $("password").select();
       }
     } catch {
-      showAlert(alertEl, "error", "Can't reach the server. Is the backend running?");
+      showAlert(alertEl, "error", "Can't reach the server. It may be offline — please try again in a moment.");
     } finally {
       btn.disabled = false;
       btn.textContent = "Sign in";
