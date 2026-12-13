@@ -162,6 +162,42 @@
   .device-mac { font-size: 15px; font-weight: 700; }
   .device-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
   .device-links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .device-actions { display: flex; gap: 8px; align-items: center; }
+  .btn-edit {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 7px 12px; border-radius: 8px; cursor: pointer;
+    background: #fff; color: var(--iau-blue); border: 1px solid var(--iau-blue-100);
+    transition: background .15s, border-color .15s;
+  }
+  .btn-edit:hover { background: var(--iau-blue-50); border-color: var(--iau-blue); }
+  .btn-edit svg { width: 14px; height: 14px; }
+  /* little ✕ inside a spot-link chip */
+  .chip .chip-x {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; margin: 0 -4px 0 0; padding: 0;
+    border: none; border-radius: 50%; cursor: pointer;
+    background: transparent; color: inherit; font: inherit; font-size: 13px; line-height: 1; opacity: .55;
+    transition: background .15s, color .15s, opacity .15s;
+  }
+  .chip .chip-x:hover, .chip .chip-x:focus-visible { opacity: 1; background: var(--danger); color: #fff; outline: none; }
+  /* small confirm / edit dialogs (same look as the device picker) */
+  .mini-dialog {
+    width: min(420px, calc(100vw - 32px));
+    padding: 22px; border: none; border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg); background: #fff; color: var(--text);
+  }
+  .mini-dialog::backdrop { background: rgba(10, 42, 77, 0.45); }
+  .mini-dialog h3 { margin: 0 0 6px; font-size: 17px; }
+  .mini-dialog p { margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .mini-dialog label { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 600; }
+  .mini-dialog input { width: 100%; height: 40px; }
+  .mini-dialog input[readonly] { background: var(--surface-2); color: var(--muted); }
+  .mini-dialog .dialog-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  .mini-dialog .dialog-actions button { padding: 9px 16px; }
+  /* the page toast sits behind a modal dialog, so dialogs show their own errors */
+  .mini-dialog .dialog-error { display: none; margin-top: 12px; font-size: 13px; color: var(--danger); }
+  .mini-dialog .dialog-error.show { display: block; }
 
   /* ---------- 4. Settings ---------- */
   .toggle-row {
@@ -474,6 +510,34 @@
   <div class="picker-list" id="device-picker-list"></div>
 </dialog>
 
+<!-- Generic yes/no confirmation (see askConfirm) -->
+<dialog class="mini-dialog" id="confirm-dialog" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-text">
+  <h3 id="confirm-dialog-title"></h3>
+  <p id="confirm-dialog-text"></p>
+  <div class="dialog-actions">
+    <button type="button" class="btn-secondary" id="confirm-dialog-cancel">Cancel</button>
+    <button type="button" class="btn-danger" id="confirm-dialog-ok">Confirm</button>
+  </div>
+</dialog>
+
+<!-- Edit a device's MAC / IP. The ID is the hub's NODE_ID and the record key, so it's read-only. -->
+<dialog class="mini-dialog" id="edit-device-dialog" aria-labelledby="edit-device-title">
+  <form id="edit-device-form" method="dialog">
+    <h3 id="edit-device-title">Edit device</h3>
+    <label for="edit-device-id">Device name / ID</label>
+    <input type="text" id="edit-device-id" readonly>
+    <label for="edit-device-mac">MAC address</label>
+    <input type="text" id="edit-device-mac" class="mono" placeholder="AA:BB:CC:DD:EE:01" autocomplete="off" spellcheck="false">
+    <label for="edit-device-ip">IP address <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
+    <input type="text" id="edit-device-ip" placeholder="192.168.1.50" autocomplete="off" spellcheck="false">
+    <div class="dialog-error" id="edit-device-error" role="alert"></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn-secondary" id="edit-device-cancel">Cancel</button>
+      <button type="submit" class="btn-primary" id="edit-device-save">Save changes</button>
+    </div>
+  </form>
+</dialog>
+
 <div id="toast"></div>
 
 <script>
@@ -676,18 +740,117 @@
           <div class="device-mac mono">${esc(n.macAddress || "No MAC registered")}</div>
           <div class="device-sub">${esc(n.nodeId)}${n.ipAddress ? " · " + esc(n.ipAddress) : ""}</div>
           <div class="device-links">${wired.length
-            ? wired.map((s) => `<span class="chip blue">${esc(lotOf(s))} · spot ${s.spotNum} · pin ${s.sensorPin}</span>`).join("")
+            ? wired.map((s, i) => `<span class="chip blue">${esc(lotOf(s))} · spot ${s.spotNum} · pin ${s.sensorPin}<button type="button" class="chip-x" data-link="${i}" title="Unlink this spot" aria-label="Unlink ${esc(lotOf(s))} spot ${s.spotNum}">✕</button></span>`).join("")
             : `<span class="chip warn">Not linked to any spot yet</span>`}</div>
         </div>
-        <button type="button" class="btn-link-danger" ${wired.length ? `title="Unlink its ${wired.length} spot(s) first"` : ""}>Remove</button>`;
-      el.querySelector("button").addEventListener("click", () => deleteDevice(n, wired.length));
+        <div class="device-actions">
+          <button type="button" class="btn-edit" data-act="edit" aria-label="Edit ${esc(n.nodeId)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>Edit</button>
+          <button type="button" class="btn-link-danger" data-act="remove" ${wired.length ? `title="Unlink its ${wired.length} spot(s) first"` : ""}>Remove</button>
+        </div>`;
+      el.querySelector('[data-act="edit"]').addEventListener("click", () => openEditDevice(n));
+      el.querySelector('[data-act="remove"]').addEventListener("click", () => deleteDevice(n, wired.length));
+      el.querySelectorAll(".chip-x").forEach((btn) => {
+        btn.addEventListener("click", () => unlinkSpot(wired[Number(btn.dataset.link)], n));
+      });
       list.appendChild(el);
     });
   }
 
+  // ---- Confirmation dialog: resolves true (confirmed) or false ----
+  function askConfirm({ title, text, okLabel = "Confirm" }) {
+    const dlg = $("confirm-dialog");
+    $("confirm-dialog-title").textContent = title;
+    $("confirm-dialog-text").textContent = text;
+    $("confirm-dialog-ok").textContent = okLabel;
+    return new Promise((resolve) => {
+      const finish = (value) => {
+        dlg.removeEventListener("close", onClose);
+        $("confirm-dialog-ok").onclick = $("confirm-dialog-cancel").onclick = null;
+        if (dlg.open) dlg.close();
+        resolve(value);
+      };
+      const onClose = () => finish(false); // Escape key
+      dlg.addEventListener("close", onClose);
+      $("confirm-dialog-ok").onclick = () => finish(true);
+      $("confirm-dialog-cancel").onclick = () => finish(false);
+      dlg.showModal();
+      $("confirm-dialog-cancel").focus();
+    });
+  }
+
+  // ---- ✕ on a spot-link chip: unwire that one spot from its device ----
+  async function unlinkSpot(spot, n) {
+    const lotId = lotOf(spot);
+    const ok = await askConfirm({
+      title: `Unlink spot ${spot.spotNum}?`,
+      text: `Spot ${spot.spotNum} in ${lotId} will stop following pin ${spot.sensorPin} on ${n.macAddress || n.nodeId}. ` +
+            "The spot itself stays on the map; you can link it again in the map editor.",
+      okLabel: "Unlink"
+    });
+    if (!ok) return;
+    try {
+      await apiCall(`/api/admin/lots/${encodeURIComponent(lotId)}/spots/${spot.spotNum}/hardware`, "DELETE");
+      showToast(`Unlinked ${lotId} spot ${spot.spotNum}`);
+      await refreshAll();
+    } catch (err) { showToast(err.message, true); }
+  }
+
+  // ---- Edit device (MAC / IP) ----
+  let editingNode = null;
+
+  function setEditDeviceError(msg) {
+    const e = $("edit-device-error");
+    e.textContent = msg || "";
+    e.classList.toggle("show", !!msg);
+  }
+
+  function openEditDevice(n) {
+    editingNode = n;
+    $("edit-device-title").textContent = `Edit ${n.macAddress || n.nodeId}`;
+    $("edit-device-id").value = n.nodeId;
+    $("edit-device-mac").value = n.macAddress || "";
+    $("edit-device-ip").value = n.ipAddress || "";
+    setEditDeviceError("");
+    $("edit-device-dialog").showModal();
+    $("edit-device-mac").focus();
+  }
+
+  // Same light formatting as the "Add a device" MAC field.
+  $("edit-device-mac").addEventListener("input", (e) => {
+    const hex = e.target.value.replace(/[^0-9a-fA-F]/g, "").toUpperCase().slice(0, 12);
+    e.target.value = hex.match(/.{1,2}/g)?.join(":") ?? "";
+  });
+
+  $("edit-device-cancel").addEventListener("click", () => $("edit-device-dialog").close());
+
+  $("edit-device-form").addEventListener("submit", async (e) => {
+    e.preventDefault(); // keep the dialog open until the save succeeds
+    if (!editingNode) return;
+    const mac = $("edit-device-mac").value.trim();
+    const ip = $("edit-device-ip").value.trim();
+    if (mac && mac.replace(/:/g, "").length !== 12) {
+      setEditDeviceError("Enter the full 12-digit MAC address, or leave it empty to clear it.");
+      return;
+    }
+    const save = $("edit-device-save");
+    save.disabled = true;
+    try {
+      // "" clears a field on the server; unchanged values are simply sent back.
+      await apiCall(`/api/admin/nodes/${encodeURIComponent(editingNode.nodeId)}`, "PUT", { macAddress: mac, ipAddress: ip });
+      $("edit-device-dialog").close();
+      showToast(`Saved ${editingNode.nodeId}`);
+      editingNode = null;
+      await refreshAll();
+    } catch (err) {
+      setEditDeviceError(err.message);
+    } finally {
+      save.disabled = false;
+    }
+  });
+
   async function deleteDevice(n, wiredCount) {
     if (wiredCount) {
-      showToast(`Remove ${n.nodeId}'s ${wiredCount} spot link(s) in the map editor first (click each linked spot)`, true);
+      showToast(`Unlink ${n.nodeId}'s ${wiredCount} spot(s) first, using the ✕ on each link`, true);
       return;
     }
     if (!confirm(`Remove device ${n.macAddress || n.nodeId}?`)) return;
