@@ -178,13 +178,23 @@ public class AdminController {
         return nodeRepository.findAll(Sort.by("nodeId"));
     }
 
+    /**
+     * Registers a device by its MAC address (required). nodeId is optional:
+     * when omitted it is derived from the MAC as "DEV-" + 12 hex digits, so an
+     * admin can add a device by typing nothing but the MAC printed on it.
+     */
     @PostMapping("/nodes")
     public HardwareNode createNode(@RequestBody AdminNodeRequest req) {
-        String nodeId = Check.pathId(req.getNodeId(), "nodeId", MAX_ID);
+        if (req.getMacAddress() == null || req.getMacAddress().isBlank()) {
+            throw ApiException.badRequest("macAddress is required, e.g. AA:BB:CC:DD:EE:01");
+        }
+        String mac = validMacOrNull(req.getMacAddress(), null);
+        String requestedId = blankToNull(req.getNodeId());
+        String nodeId = Check.pathId(requestedId != null ? requestedId
+                : "DEV-" + HardwareIngestionController.normalizeMac(mac), "nodeId", MAX_ID);
         if (nodeRepository.existsById(nodeId)) {
             throw ApiException.conflict("Node " + nodeId + " already exists");
         }
-        String mac = validMacOrNull(req.getMacAddress(), null);
         String ip = blankToNull(Check.maxLength(req.getIpAddress(), "ipAddress", 45));
 
         HardwareNode saved = nodeRepository.save(new HardwareNode(nodeId, mac, ip));

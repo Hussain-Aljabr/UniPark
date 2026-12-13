@@ -384,7 +384,7 @@ the device holding it, and `holdExpiresAt` is null unless `mine`.
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/admin/nodes` | — | `[{nodeId, macAddress, ipAddress}]` |
-| POST | `/api/admin/nodes` | `{nodeId*, macAddress, ipAddress}`, MAC = 12 hex digits in any format | node. 400, 409 duplicate id or MAC |
+| POST | `/api/admin/nodes` | `{macAddress*, nodeId, ipAddress}`, MAC = 12 hex digits in any format. Without `nodeId` the id becomes `DEV-` + the 12 MAC digits | node. 400 missing/invalid MAC, 409 duplicate id or MAC |
 | PUT | `/api/admin/nodes/{nodeId}` | `{macAddress, ipAddress}`; `""` clears | node. 400, 404, 409 |
 | DELETE | `/api/admin/nodes/{nodeId}` | — | 204, 404, 409 if spots are still wired to it |
 
