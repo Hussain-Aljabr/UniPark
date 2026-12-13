@@ -69,7 +69,6 @@
   .hero-kicker::before { content: ""; width: 22px; height: 2px; background: var(--gold-300); }
   .auth-hero h2 { margin: 0; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1; font-weight: 700; }
   .auth-hero h2 b { color: var(--gold-300); }
-  .hero-lead { margin: 0; max-width: 440px; font-size: 15px; line-height: 1.6; color: rgba(255, 255, 255, 0.82); }
   .hero-uni {
     margin-top: 6px;
     padding-top: 18px;
@@ -78,15 +77,6 @@
   }
   .hero-uni .ar { font-size: 18px; font-weight: 600; direction: rtl; text-align: left; unicode-bidi: plaintext; }
   .hero-uni .en { font-size: 13px; color: rgba(255, 255, 255, 0.7); margin-top: 2px; }
-  .hero-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 440px; }
-  .hero-points li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: rgba(255, 255, 255, 0.88); }
-  .hero-points li::before {
-    content: "";
-    width: 8px; height: 8px;
-    transform: rotate(45deg);
-    background: var(--gold-300);
-    flex-shrink: 0;
-  }
 
   .auth-panel {
     display: flex;
@@ -207,7 +197,6 @@
     .auth-shell { grid-template-columns: 1fr; }
     .auth-hero { padding: 36px 24px 40px; gap: 16px; }
     .hero-logo { width: 64px; height: 64px; border-radius: 14px; }
-    .hero-points { display: none; }
     .auth-panel { padding: 28px 16px 48px; align-items: flex-start; }
   }
 </style>
@@ -235,14 +224,6 @@
     <img class="hero-logo" src="/prototype/logo.png" alt="IAU parking logo">
     <span class="hero-kicker">Administration</span>
     <h2>Smart Campus<br><b>Parking</b></h2>
-    <p class="hero-lead">
-      Manage parking lots, design spot layouts and wire sensors for the IAU campus.
-    </p>
-    <ul class="hero-points">
-      <li>Live occupancy from ESP32 sensor hubs</li>
-      <li>Parking maps with sensor linking</li>
-      <li>Anonymous driver reservations</li>
-    </ul>
     <div class="hero-uni">
       <div class="ar" lang="ar">جامعة الإمام عبدالرحمن بن فيصل</div>
       <div class="en">Imam Abdulrahman Bin Faisal University</div>

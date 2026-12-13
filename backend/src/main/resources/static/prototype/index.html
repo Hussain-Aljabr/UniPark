@@ -555,19 +555,9 @@
   }
   .sheet-close:hover { background: rgba(255, 255, 255, 0.26); }
   .sheet-body { padding: 20px 22px 22px; }
-  .sheet-facts { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 14px; }
-  .sheet-facts li { display: flex; align-items: flex-start; gap: 12px; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  .sheet-facts li strong { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
-  .fact-icon {
-    width: 36px; height: 36px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 10px;
-    background: var(--iau-blue-50); color: var(--iau-blue);
-  }
-  .fact-icon svg { width: 18px; height: 18px; }
   .sheet-error {
     display: none;
-    margin: -4px 0 16px; padding: 10px 12px;
+    margin: 0 0 16px; padding: 10px 12px;
     border-radius: 10px;
     font-size: 13px; line-height: 1.45;
     color: var(--danger-600); background: var(--danger-50);
@@ -959,20 +949,6 @@
       <button type="button" class="sheet-close" id="reserve-close-btn" aria-label="Close">✕</button>
     </div>
     <div class="sheet-body">
-      <ul class="sheet-facts">
-        <li>
-          <span class="fact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-          <span><strong>Held for 5 minutes</strong>Nobody else can take it while you drive over.</span>
-        </li>
-        <li>
-          <span class="fact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.1a6 6 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M1.5 9a16 16 0 0 1 21 0"/></svg></span>
-          <span><strong>Arrival is automatic</strong>The bay sensor confirms when you park — no check-in needed.</span>
-        </li>
-        <li>
-          <span class="fact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-          <span><strong>Anonymous</strong>No account or personal data — linked to this device only.</span>
-        </li>
-      </ul>
       <div class="sheet-error" id="reserve-error" role="alert"></div>
       <div class="sheet-actions">
         <button type="button" class="btn-secondary" id="reserve-cancel-btn">Cancel</button>
@@ -2176,7 +2152,6 @@
         <div class="map-buttons" id="campus-area-buttons" hidden></div>
         <p class="driver-note" id="campus-message" role="status"></p>
         <p class="driver-note">Scroll to zoom, drag to move. Select a highlighted parking area.</p>
-        <p class="driver-note">Map source: Imam Abdulrahman Bin Faisal University. Parking boundaries and capacities require verification.</p>
       </section>
     `);
 
@@ -2434,7 +2409,6 @@
       </svg>
       <p class="driver-note">Select a parking area to switch.</p>
       <p class="driver-note">Select an individual space in the parking layout beside this map.</p>
-      <p class="driver-note">Map source: Imam Abdulrahman Bin Faisal University.</p>
     `;
 
     parkingContext.querySelectorAll("[data-area]").forEach((el) => {
