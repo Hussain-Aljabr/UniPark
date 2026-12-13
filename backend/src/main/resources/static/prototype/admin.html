@@ -1,179 +1,261 @@
 <!DOCTYPE html>
 <!--
-  PROTOTYPE: built by the backend developer to exercise the API before the
-  real frontend existed. Not the production UI. Served under /prototype/ (driver map: /prototype/index.html).
+  PROTOTYPE admin panel. Organised around the admin jobs:
+    1. Parking maps   — lots; each map (and linking its spots to sensors) is edited in designer.html
+    2. Devices        — IoT sensor hubs, registered by MAC address
+  plus the ESP simulator and driver-facing settings. Linking a spot to a
+  device is done ONLY in the map editor (click a spot). Served under /prototype/.
 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>[Prototype] Smart Campus Parking — Admin</title>
+<title>Admin Panel — UniPark · IAU</title>
 <link rel="icon" type="image/png" href="/prototype/logo.png">
 <!-- Redirects to /prototype/admin-login.html unless an admin session is active. -->
 <script src="/prototype/admin-auth.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/prototype/theme.css">
 
 <style>
-  :root {
-    /* Blue/white palette lifted from the IAU parking-sign logo. */
-    --brand-blue: #1a5c96;
-    --brand-blue-dark: #103a63;
-    --card-bg: #ffffff;
-    --card-border: #1c2c3d;
-    --page-bg: #eef3f8;
-    --text-primary: #16232f;
-    --text-muted: #5f6b78;
-  }
+  body { min-height: 100vh; }
 
-  html, body {
-    margin: 0;
-    font-family: system-ui, "Segoe UI", Arial, sans-serif;
-    color: var(--text-primary);
-    background: var(--page-bg);
-  }
+  #sync-indicator { font-size: 12px; font-weight: 500; color: rgba(255,255,255,.85); white-space: nowrap; }
 
-  #top-accent {
-    height: 8px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Cpolygon fill='%231a5c96' points='0,0 12,0 18,8 6,8'/%3E%3Cpolygon fill='%23eef3f8' points='12,0 24,0 30,8 18,8'/%3E%3Cpolygon fill='%23103a63' points='24,0 36,0 42,8 30,8'/%3E%3Cpolygon fill='%235b9bd5' points='36,0 48,0 54,8 42,8'/%3E%3Cpolygon fill='%235b9bd5' points='-12,0 0,0 6,8 -6,8'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 8px;
-  }
+  main { max-width: 1200px; margin: 0 auto; padding: 26px 20px 72px; }
 
-  #app-header {
-    height: 48px;
-    background: var(--brand-blue);
-    display: flex;
-    align-items: center;
-    padding: 0 14px;
-  }
-  #app-header .label {
-    background: #fff;
-    border: 1.5px solid var(--card-border);
-    border-radius: 3px;
-    padding: 6px 12px;
-    font-weight: 700;
-    font-size: 14px;
-  }
-  #app-header a {
-    margin-left: auto;
-    color: #fff;
-    font-size: 13px;
-    text-decoration: none;
-    border: 1px solid rgba(255,255,255,0.6);
-    padding: 5px 10px;
-    border-radius: 3px;
-  }
+  /* ---------- Heading + tabs ---------- */
+  .page-head { margin-bottom: 18px; }
+  .kicker { font-size: 12px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold-600); }
+  .page-head h1 { margin: 4px 0 0; font-size: 26px; font-weight: 700; }
+  .page-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 
-  main {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 24px 16px 60px;
+  .tabs {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    padding: 6px;
+    margin-bottom: 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
   }
-
-  .section {
-    background: var(--card-bg);
-    border: 1.5px solid var(--card-border);
-    border-radius: 3px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
-    margin-bottom: 28px;
-  }
-  .section-title {
-    font-weight: 700;
-    font-size: 16px;
-    padding: 12px 16px;
-    border-bottom: 1.5px solid var(--card-border);
-  }
-  .section-body { padding: 16px; }
-
-  form.inline-form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: flex-end;
-    margin-bottom: 18px;
-    padding-bottom: 18px;
-    border-bottom: 1px dashed rgba(0,0,0,0.2);
-  }
-  form.inline-form .field {
-    display: flex;
-    flex-direction: column;
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-  form.inline-form input, form.inline-form select {
-    margin-top: 4px;
-    padding: 6px 8px;
-    border: 1px solid #999;
-    border-radius: 3px;
-    font-size: 13px;
-    width: 130px;
-  }
-  form.inline-form button {
-    background: var(--brand-blue);
-    color: #fff;
-    border: 1.5px solid var(--card-border);
-    border-radius: 3px;
-    padding: 7px 14px;
-    font-size: 13px;
-    font-weight: 600;
+  .tab {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 10px 16px;
+    border: none; border-radius: 10px;
+    background: transparent; color: var(--muted);
+    font-family: inherit; font-size: 14px; font-weight: 600;
     cursor: pointer;
-    height: 32px;
+    transition: background .15s, color .15s;
+  }
+  .tab:hover { background: var(--surface-2); color: var(--text); }
+  .tab.active { background: var(--iau-blue); color: #fff; box-shadow: 0 2px 6px rgba(23,82,143,.3); }
+  .tab .step {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    background: var(--iau-blue-50); color: var(--iau-blue);
+  }
+  .tab.active .step { background: rgba(255,255,255,.2); color: #fff; }
+  .tab .count {
+    font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px;
+    background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+  }
+  .tab.active .count { background: rgba(255,255,255,.15); color: #fff; border-color: transparent; }
+
+  .panel-view { display: none; }
+  .panel-view.active { display: block; animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .view-head h2 { margin: 0; font-size: 19px; font-weight: 700; }
+  .view-head p { margin: 3px 0 0; font-size: 13.5px; color: var(--muted); max-width: 640px; }
+
+  /* ---------- Generic card ---------- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+  .card-pad { padding: 18px 20px; }
+  .card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+  .card .sub { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+  .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .field input, .field select { width: 100%; height: 40px; padding: 8px 11px; font-size: 14px; font-weight: 400; }
+  .field .opt { font-weight: 400; color: var(--faint); }
+  .form-grid .btn-primary { height: 40px; }
+  .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: .3px; }
+
+  .empty {
+    padding: 34px 20px; text-align: center; color: var(--muted); font-size: 14px;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); background: var(--surface);
   }
 
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ddd; }
-  th { color: var(--text-muted); font-weight: 600; }
-  td button {
-    background: #b0413e;
-    color: #fff;
-    border: none;
-    border-radius: 3px;
-    padding: 4px 9px;
-    font-size: 12px;
-    cursor: pointer;
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
   }
+  .chip.blue { background: var(--iau-blue-50); border-color: var(--iau-blue-100); color: var(--iau-blue-700); }
+  .chip.warn { background: var(--warning-50); border-color: rgba(224,165,38,.4); color: #8a6100; }
+  .chip.ok { background: var(--success-50); border-color: rgba(46,158,106,.35); color: #1d7a50; }
 
-  .status-pill {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 10px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #fff;
+  .btn-sm { padding: 7px 12px !important; font-size: 13px !important; }
+  .btn-link-danger {
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 7px 12px; border-radius: 8px; cursor: pointer;
+    background: #fff; color: var(--danger); border: 1px solid rgba(200,71,63,.35);
+    transition: background .15s, color .15s;
   }
-  .status-AVAILABLE { background: #4a9b6e; }
-  .status-PENDING_ARRIVAL { background: #d4a017; }
-  .status-OCCUPIED { background: #b0413e; }
+  .btn-link-danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
 
-  .empty-row { color: var(--text-muted); font-style: italic; }
-  #toast {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: var(--brand-blue-dark); color: #fff; padding: 8px 16px; border-radius: 4px;
-    font-size: 13px; display: none; z-index: 1000;
+  /* ---------- 1. Maps ---------- */
+  .lots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .lot-card { display: flex; flex-direction: column; overflow: hidden; }
+  .lot-preview {
+    height: 150px; position: relative;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 32px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 32px),
+      linear-gradient(160deg, #2f3a4a, #242d3a);
   }
+  .lot-preview svg { width: 100%; height: 100%; display: block; }
+  .lot-preview .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.65); font-size: 13px; }
+  .lot-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .lot-title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .lot-title strong { font-size: 16px; }
+  .lot-title span { font-size: 13px; color: var(--muted); }
+  .lot-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .lot-actions { display: flex; gap: 8px; margin-top: auto; }
+  .lot-actions .btn-primary, .lot-actions .btn-secondary { flex: 1; padding: 9px 10px; font-size: 13.5px; }
+  .new-lot { margin-top: 18px; }
 
-  #edit-modal-overlay {
-    display: none;
-    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
-    align-items: center; justify-content: center; z-index: 2000;
+  /* mini spot shapes (preview + link map) */
+  .bay { stroke: rgba(255,255,255,.9); stroke-width: 2; }
+  .bay.linked { fill: var(--iau-sky); }
+  .bay.unlinked { fill: #5d6b7b; stroke-dasharray: 5 4; }
+  .bay-num { fill: #fff; font-family: var(--font); font-weight: 700; font-size: 15px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+
+  /* ---------- 2. Devices ---------- */
+  .devices-layout { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+  .add-device .field { margin-bottom: 12px; }
+  .add-device .btn-primary { width: 100%; height: 42px; }
+  .mac-input { font-family: ui-monospace, "Cascadia Code", Consolas, monospace !important; letter-spacing: .6px; text-transform: uppercase; }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 10px 0 0; }
+  .device-list { display: grid; gap: 12px; }
+  .device {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center;
+    padding: 14px 16px;
   }
-  #edit-modal-box {
-    background: #fff; border: 1.5px solid var(--card-border); border-radius: 4px;
-    width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  .device-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--iau-blue-50); color: var(--iau-blue);
   }
-  #edit-modal-box .modal-title {
-    font-weight: 700; padding: 12px 14px; border-bottom: 1.5px solid var(--card-border);
+  .device-icon svg { width: 22px; height: 22px; }
+  .device-mac { font-size: 15px; font-weight: 700; }
+  .device-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .device-links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* ---------- 4. Settings ---------- */
+  .toggle-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 20px;
+    padding: 16px 20px; border-bottom: 1px solid var(--border); cursor: pointer;
   }
-  #edit-modal-box .modal-body { padding: 14px; }
-  #edit-modal-box label { font-size: 12px; color: var(--text-muted); display: block; margin-top: 8px; }
-  #edit-modal-box input, #edit-modal-box select {
-    width: 100%; box-sizing: border-box; padding: 6px 8px; margin-top: 4px;
-    border: 1px solid #999; border-radius: 3px; font-size: 13px;
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-text strong { display: block; font-size: 14px; font-weight: 600; }
+  .toggle-text span { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.5; color: var(--muted); max-width: 720px; }
+  .toggle-row input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none; flex-shrink: 0; position: relative;
+    width: 44px; height: 24px; margin: 2px 0 0; border-radius: 999px;
+    background: var(--border-strong); cursor: pointer; transition: background .2s;
   }
-  #edit-modal-box .modal-footer {
-    padding: 12px 14px; border-top: 1px solid #ddd;
-    display: flex; justify-content: flex-end; gap: 8px;
+  .toggle-row input[type="checkbox"]::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s;
   }
-  #edit-modal-box button {
-    border-radius: 3px; padding: 6px 14px; font-size: 13px; cursor: pointer;
-  }</style>
+  .toggle-row input[type="checkbox"]:checked { background: var(--iau-blue); }
+  .toggle-row input[type="checkbox"]:checked::after { transform: translateX(20px); }
+
+  /* ---------- 5. ESP simulator ---------- */
+  .sim-layout { display: grid; grid-template-columns: 380px 1fr; gap: 18px; align-items: start; }
+  .sim-form { display: grid; gap: 14px; }
+  .sim-form .field input, .sim-form .field select { height: 42px; }
+  .quick-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .quick-row button {
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    padding: 5px 9px; border-radius: 7px; cursor: pointer;
+    background: #fff; border: 1px solid var(--border-strong); color: var(--text);
+  }
+  .quick-row button:hover { border-color: var(--iau-blue); color: var(--iau-blue); }
+  .quick-row button.active { background: var(--iau-blue); border-color: var(--iau-blue); color: #fff; }
+  .status-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .status-toggle label {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--border-strong); background: #fff;
+    font-size: 13px; font-weight: 600; color: var(--text);
+  }
+  .status-toggle input { margin: 0; }
+  .status-toggle .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .status-toggle label:has(input:checked) { border-color: var(--iau-blue); background: var(--iau-blue-50); box-shadow: var(--ring); }
+  .key-wrap { position: relative; }
+  .key-wrap input { padding-right: 64px; }
+  .key-wrap button {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    border: none; background: none; color: var(--iau-blue); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 5px 8px;
+  }
+  #sim-send { height: 46px; font-size: 15px; }
+  #sim-send.loading { pointer-events: none; opacity: .8; }
+
+  .sim-panel { overflow: hidden; }
+  .sim-panel + .sim-panel { margin-top: 16px; }
+  .sim-panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--iau-blue-700);
+    background: linear-gradient(180deg, #fff, var(--surface-2));
+  }
+  .code {
+    margin: 0; padding: 14px 16px;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12.5px; line-height: 1.6;
+    background: #1f2733; color: #dbe7f5; white-space: pre-wrap; word-break: break-word;
+  }
+  .code .k { color: #8cc4ff; } .code .s { color: #f3cf8b; } .code .n { color: #9ff0c6; } .code .m { color: #8a97a6; }
+  .http-badge { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; letter-spacing: 0; text-transform: none; }
+  .http-badge.ok { background: var(--success-50); color: #1d7a50; }
+  .http-badge.bad { background: var(--danger-50); color: var(--danger-600); }
+  .verdict { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 14px; line-height: 1.5; }
+  .verdict .icon { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .verdict.ok .icon { background: var(--success-50); color: #1d7a50; }
+  .verdict.warn .icon { background: var(--warning-50); color: #8a6100; }
+  .verdict.bad .icon { background: var(--danger-50); color: var(--danger-600); }
+  .verdict strong { display: block; }
+  .verdict span { color: var(--muted); font-size: 13px; }
+  .spot-change { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .st, .verdict span.st { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; color: #fff; }
+  .sim-empty { padding: 30px 16px; text-align: center; color: var(--muted); font-size: 13.5px; }
+  .history td { font-size: 12.5px; padding: 8px 14px; }
+  .history tbody tr { cursor: default; }
+
+  @media (max-width: 920px) {
+    .sim-layout { grid-template-columns: 1fr; }
+    .devices-layout { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    main { padding: 18px 12px 60px; }
+    .tab { padding: 9px 11px; font-size: 13px; }
+    .tab .count { display: none; }
+    .device { grid-template-columns: auto 1fr; }
+    .device > :last-child { grid-column: 1 / -1; }
+  }
+</style>
 </head>
 <body>
 
@@ -181,146 +263,213 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
 <div id="top-accent"></div>
 <header id="app-header">
-  <div class="label">Admin Panel</div>
-  <a href="/prototype/designer.html" style="margin-left:auto;">Lot Designer</a>
-  <a href="/prototype/index.html" style="margin-left:10px;">Driver dashboard</a>
-  <span id="sync-indicator" style="color:#fff;font-size:12px;margin-left:14px;"></span>
+  <a class="brand" href="/prototype/index.html">
+    <img src="/prototype/logo.png" alt="">
+    <span class="brand-text">
+      <span class="brand-name">Uni<b>Park</b></span>
+      <span class="brand-sub">Imam Abdulrahman Bin Faisal University</span>
+    </span>
+  </a>
+  <span class="header-sep"></span>
+  <span class="header-title">Admin Panel</span>
+  <span class="header-spacer"></span>
+  <a class="nav-link" href="/prototype/designer.html">Lot Designer</a>
+  <a class="nav-link" href="/prototype/index.html">Driver dashboard</a>
+  <span id="sync-indicator"></span>
 </header>
 
 <main>
+  <div class="page-head">
+    <div class="kicker">Administration</div>
+    <h1>Campus parking control</h1>
+    <p>Lay out parking maps, register sensor devices, and link every spot to the device that reports it.</p>
+  </div>
 
-  <!-- ==================== Settings ==================== -->
-  <section class="section">
-    <div class="section-title">Settings</div>
-    <div class="section-body">
-      <label style="display:flex; align-items:center; gap:10px; font-size:13px; cursor:pointer;">
-        <input type="checkbox" id="one-spot-per-device-toggle" style="width:16px; height:16px;">
-        <span>
+  <nav class="tabs" role="tablist">
+    <button class="tab" data-tab="maps" role="tab"><span class="step">1</span>Parking maps <span class="count" id="count-lots">0</span></button>
+    <button class="tab" data-tab="devices" role="tab"><span class="step">2</span>Devices <span class="count" id="count-devices">0</span></button>
+    <button class="tab" data-tab="simulator" role="tab">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.1a6 6 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M1.5 9a16 16 0 0 1 21 0"/></svg>
+      ESP simulator
+    </button>
+    <button class="tab" data-tab="settings" role="tab">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+      Settings
+    </button>
+  </nav>
+
+  <!-- ==================== 1. Parking maps ==================== -->
+  <section class="panel-view" id="view-maps">
+    <div class="view-head">
+      <div>
+        <h2>Parking maps</h2>
+        <p>Each lot has a rough top-down layout of its spots. Open the map editor to drag spots approximately where they are — exact positions aren't needed — and click any spot to link it to a sensor device.</p>
+      </div>
+    </div>
+    <div class="lots-grid" id="lots-grid"></div>
+
+    <div class="card card-pad new-lot">
+      <h3>Add a parking lot</h3>
+      <p class="sub">Create the lot here, then open its map to add spots.</p>
+      <form class="form-grid" id="lot-form">
+        <label class="field">Lot ID<input name="lotId" required placeholder="LOT-NORTH"></label>
+        <label class="field">Name <span class="opt">(optional)</span><input name="name" placeholder="North Campus Lot"></label>
+        <label class="field">Campus<select name="campusId" required id="lot-campus-select"></select></label>
+        <label class="field">Entrance latitude<input name="entranceLat" type="number" step="any" required placeholder="26.39"></label>
+        <label class="field">Entrance longitude<input name="entranceLng" type="number" step="any" required placeholder="49.98"></label>
+        <button type="submit" class="btn-primary">Add lot</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== 2. Devices ==================== -->
+  <section class="panel-view" id="view-devices">
+    <div class="view-head">
+      <div>
+        <h2>Sensor devices</h2>
+        <p>Every ESP32 hub is identified by its Wi-Fi MAC address. Register it here, then link its sensors to spots.</p>
+      </div>
+    </div>
+    <div class="devices-layout">
+      <div class="card card-pad add-device">
+        <h3>Add a device</h3>
+        <p class="sub">The MAC is printed on the board, or shown in its serial log at boot.</p>
+        <form id="device-form">
+          <label class="field">MAC address
+            <input name="macAddress" id="device-mac" class="mac-input" required placeholder="AA:BB:CC:DD:EE:01" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field">Device name / ID <span class="opt">(optional)</span>
+            <input name="nodeId" id="device-id" placeholder="Auto: DEV-AABBCCDDEE01" autocomplete="off">
+          </label>
+          <label class="field">IP address <span class="opt">(optional — learned automatically)</span>
+            <input name="ipAddress" placeholder="192.168.1.50" autocomplete="off">
+          </label>
+          <button type="submit" class="btn-primary">Register device</button>
+        </form>
+        <p class="hint">If you flashed the board with a <code>NODE_ID</code>, enter that same ID as the name so its reports match.</p>
+      </div>
+      <div class="device-list" id="device-list"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. ESP simulator ==================== -->
+  <section class="panel-view" id="view-simulator">
+    <div class="view-head">
+      <div>
+        <h2>ESP device simulator</h2>
+        <p>Sends exactly what a ParkingHub board sends — the same <code>POST /api/hardware/ingest</code> with the same headers and JSON body — so you can test sensor links without hardware.</p>
+      </div>
+    </div>
+    <div class="sim-layout">
+      <form class="card card-pad sim-form" id="sim-form" novalidate>
+        <label class="field">MAC address
+          <input id="sim-mac" class="mac-input" placeholder="AA:BB:CC:DD:EE:01" autocomplete="off" spellcheck="false">
+          <div class="quick-row" id="sim-mac-quick"></div>
+        </label>
+        <div class="field">Sensor pin
+          <input id="sim-pin" type="number" min="0" step="1" placeholder="e.g. 9">
+          <div class="quick-row" id="sim-pin-quick"></div>
+        </div>
+        <div class="field">Status
+          <div class="status-toggle">
+            <label><input type="radio" name="sim-status" value="OCCUPIED" checked><span class="dot" style="background:var(--status-occupied)"></span>OCCUPIED</label>
+            <label><input type="radio" name="sim-status" value="AVAILABLE"><span class="dot" style="background:var(--status-available)"></span>AVAILABLE</label>
+          </div>
+        </div>
+        <label class="field">API key <span class="opt">(X-API-Key — must match the server's HARDWARE_API_KEY)</span>
+          <div class="key-wrap">
+            <input id="sim-key" type="password" placeholder="Same key the ESP is flashed with" autocomplete="off">
+            <button type="button" id="sim-key-toggle">Show</button>
+          </div>
+        </label>
+        <label class="field">Node ID <span class="opt">(optional — the real firmware also sends its NODE_ID)</span>
+          <input id="sim-node" placeholder="Leave blank to identify by MAC only" autocomplete="off">
+        </label>
+        <button type="submit" class="btn-primary" id="sim-send">Send reading</button>
+      </form>
+
+      <div>
+        <div class="card sim-panel">
+          <div class="sim-panel-head">Request that will be sent</div>
+          <pre class="code" id="sim-request"></pre>
+        </div>
+        <div class="card sim-panel">
+          <div class="sim-panel-head">Response <span id="sim-http"></span></div>
+          <div id="sim-result"><div class="sim-empty">Nothing sent yet.</div></div>
+        </div>
+        <div class="card sim-panel history">
+          <div class="sim-panel-head">Recent sends</div>
+          <table>
+            <thead><tr><th>Time</th><th>MAC</th><th>Pin</th><th>Status</th><th>HTTP</th><th>Result</th></tr></thead>
+            <tbody id="sim-history"><tr><td colspan="6" style="text-align:center;color:var(--muted);">—</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. Settings ==================== -->
+  <section class="panel-view" id="view-settings">
+    <div class="view-head">
+      <div>
+        <h2>Driver settings</h2>
+        <p>Applied instantly for every driver.</p>
+      </div>
+    </div>
+    <div class="card">
+      <label class="toggle-row">
+        <span class="toggle-text">
           <strong>Enforce one reservation per device</strong>
-          <div style="color:var(--text-muted); font-size:12px; margin-top:2px;">
-            When on, a device can't claim a second spot while it already holds a pending one. Turn off to let one browser/device claim several spots at once for testing.
-          </div>
+          <span>When on, a device can't claim a second spot while it already holds a pending one. Turn off to let one browser/device claim several spots at once for testing.</span>
         </span>
+        <input type="checkbox" id="one-spot-per-device-toggle">
       </label>
-      <label style="display:flex; align-items:center; gap:10px; font-size:13px; cursor:pointer; margin-top:14px;">
-        <input type="checkbox" id="show-lot-id-toggle" style="width:16px; height:16px;">
-        <span>
+      <label class="toggle-row">
+        <span class="toggle-text">
           <strong>Show lot ID on driver dashboard</strong>
-          <div style="color:var(--text-muted); font-size:12px; margin-top:2px;">
-            Shows the lot's raw ID (e.g. "LOT-EAST") alongside its name in the dashboard header. Turn off to show just the name (or the ID alone, for lots with no name set).
-          </div>
+          <span>Shows the lot's raw ID (e.g. "LOT-EAST") alongside its name in the dashboard header. Turn off to show just the name (or the ID alone, for lots with no name set).</span>
         </span>
+        <input type="checkbox" id="show-lot-id-toggle">
       </label>
-      <label style="display:flex; align-items:center; gap:10px; font-size:13px; cursor:pointer; margin-top:14px;">
-        <input type="checkbox" id="force-splash-toggle" style="width:16px; height:16px;">
-        <span>
+      <label class="toggle-row">
+        <span class="toggle-text">
           <strong>Always show splash screen</strong>
-          <div style="color:var(--text-muted); font-size:12px; margin-top:2px;">
-            Normally the splash screen shows once per browser tab session. Turn on to show it on every page load instead — useful for a kiosk or demo device.
-          </div>
+          <span>Normally the splash screen shows once per browser tab session. Turn on to show it on every page load instead — useful for a kiosk or demo device.</span>
         </span>
+        <input type="checkbox" id="force-splash-toggle">
       </label>
     </div>
   </section>
-
-  <!-- ==================== Lots ==================== -->
-  <section class="section">
-    <div class="section-title">Parking Lots</div>
-    <div class="section-body">
-      <form class="inline-form" id="lot-form">
-        <div class="field">Lot ID<input name="lotId" required placeholder="LOT-EAST"></div>
-        <div class="field">Name<input name="name" placeholder="East Campus Lot"></div>
-        <div class="field">Campus<select name="campusId" required id="lot-campus-select"></select></div>
-        <div class="field">Entrance Lat<input name="entranceLat" type="number" step="any" required></div>
-        <div class="field">Entrance Lng<input name="entranceLng" type="number" step="any" required></div>
-        <button type="submit">Add Lot</button>
-      </form>
-      <table>
-        <thead><tr><th>Lot ID</th><th>Name</th><th>Campus</th><th>Entrance</th><th></th></tr></thead>
-        <tbody id="lots-table"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- ==================== Hardware Nodes ==================== -->
-  <section class="section">
-    <div class="section-title">Hardware Nodes (ESP32 hubs)</div>
-    <div class="section-body">
-      <form class="inline-form" id="node-form">
-        <div class="field">Node ID<input name="nodeId" required placeholder="ESP-EAST-01"></div>
-        <div class="field">MAC Address<input name="macAddress" placeholder="AA:BB:CC:DD:EE:01"></div>
-        <div class="field">IP Address<input name="ipAddress" placeholder="192.168.1.50"></div>
-        <button type="submit">Add Node</button>
-      </form>
-      <table>
-        <thead><tr><th>Node ID</th><th>MAC</th><th>IP</th><th></th></tr></thead>
-        <tbody id="nodes-table"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- ==================== Spots ==================== -->
-  <section class="section">
-    <div class="section-title">Parking Spots</div>
-    <div class="section-body">
-      <form class="inline-form" id="spot-form">
-        <div class="field">Spot number (optional — auto-numbered if blank)<input name="spotNum" type="number" min="0" step="1" placeholder="e.g. 5"></div>
-        <div class="field">Lot<select name="lotId" required id="spot-lot-select"></select></div>
-        <div class="field">Node (optional)<select name="nodeId" id="spot-node-select"><option value="">— none —</option></select></div>
-        <div class="field">Sensor Pin (optional)<input name="sensorPin" type="number"></div>
-        <div class="field">X<input name="x" type="number" step="any" required></div>
-        <div class="field">Y<input name="y" type="number" step="any" required></div>
-        <div class="field">Rotation °<input name="rotation" type="number" step="any" value="0"></div>
-        <button type="submit">Add Spot</button>
-      </form>
-      <table>
-        <thead><tr><th>Spot #</th><th>Lot</th><th>Node / Pin</th><th>X, Y</th><th>Rotation</th><th>Status</th><th></th></tr></thead>
-        <tbody id="spots-table"></tbody>
-      </table>
-    </div>
-  </section>
-
 </main>
 
 <div id="toast"></div>
 
-<div id="edit-modal-overlay">
-  <div id="edit-modal-box">
-    <div class="modal-title" id="edit-modal-title">Edit spot</div>
-    <div class="modal-body">
-      <label>Node</label>
-      <select id="edit-node"><option value="">— none —</option></select>
-      <label>Sensor pin</label>
-      <input type="number" id="edit-pin">
-      <label>X</label>
-      <input type="number" step="any" id="edit-x">
-      <label>Y</label>
-      <input type="number" step="any" id="edit-y">
-      <label>Rotation °</label>
-      <input type="number" step="any" id="edit-rotation">
-      <label>Status</label>
-      <select id="edit-status">
-        <option value="AVAILABLE">AVAILABLE</option>
-        <option value="PENDING_ARRIVAL">PENDING_ARRIVAL</option>
-        <option value="OCCUPIED">OCCUPIED</option>
-      </select>
-    </div>
-    <div class="modal-footer">
-      <button onclick="closeSpotEditModal()">Cancel</button>
-      <button style="background:var(--brand-blue);color:#fff;border:1px solid var(--card-border);" onclick="saveSpotEdit()">Save</button>
-    </div>
-  </div>
-</div>
-
 <script>
+  "use strict";
   const API_BASE = `${window.location.protocol}//${window.location.host}`;
+  const SPOT_W = 50, SPOT_H = 90;            // world units — same as the designer and driver map
+  const DEFAULT_PINS = [9, 10, 11, 12];      // LOGICAL_PINS in hardware/ParkingHub/ParkingHub.ino
+  const NS = "http://www.w3.org/2000/svg";
+  const STATUS_COLORS = { AVAILABLE: "#2e9e6a", PENDING_ARRIVAL: "#e0a526", OCCUPIED: "#c8473f" };
+
+  // ---------- state ----------
+  let lots = [], nodes = [], spots = [], campuses = [];
+
+  // ---------- helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const lotOf = (s) => (s.parkingLot ? s.parkingLot.lotId : null);
+  const nodeOf = (s) => (s.hardwareNode ? s.hardwareNode.nodeId : null);
+  const findNode = (id) => nodes.find((n) => n.nodeId === id);
+  const lotName = (l) => (l.name ? `${l.name}` : l.lotId);
 
   function showToast(msg, isError) {
-    const t = document.getElementById("toast");
+    const t = $("toast");
     t.textContent = msg;
-    t.style.background = isError ? "#b0413e" : "#103a63";
+    t.style.background = isError ? "#c8473f" : "#0f3d6e";
     t.style.display = "block";
-    setTimeout(() => { t.style.display = "none"; }, 3000);
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => { t.style.display = "none"; }, 3200);
   }
 
   async function apiCall(path, method, body) {
@@ -330,7 +479,6 @@
       body: body ? JSON.stringify(body) : undefined
     });
     if (!res.ok) {
-      // Errors are JSON: {"error": code, "message": text}.
       const text = await res.text();
       let msg = text;
       try { msg = JSON.parse(text).message || text; } catch {}
@@ -342,288 +490,437 @@
 
   function formToObject(form) {
     const data = {};
-    new FormData(form).forEach((value, key) => {
-      if (value === "") return;
-      data[key] = value;
-    });
+    new FormData(form).forEach((v, k) => { if (v !== "") data[k] = v; });
     return data;
   }
 
-  // ==================== Settings ====================
-  async function loadSettings() {
-    const settings = await apiCall("/api/admin/settings", "GET");
-    document.getElementById("one-spot-per-device-toggle").checked = !!settings.oneSpotPerDeviceEnforced;
-    document.getElementById("show-lot-id-toggle").checked = settings.showLotIdEnabled !== false;
-    document.getElementById("force-splash-toggle").checked = !!settings.forceSplashEnabled;
+  // ---------- tabs ----------
+  function showTab(name) {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+    document.querySelectorAll(".panel-view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
+    if (location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
   }
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
 
-  document.getElementById("one-spot-per-device-toggle").addEventListener("change", async (e) => {
-    const enforced = e.target.checked;
-    try {
-      await apiCall("/api/admin/settings", "PUT", { oneSpotPerDeviceEnforced: enforced });
-      showToast(enforced ? "Enforcing one reservation per device" : "One-per-device limit disabled for testing");
-    } catch (err) {
-      e.target.checked = !enforced; // revert the checkbox — the change didn't actually save
-      showToast(err.message, true);
-    }
-  });
-
-  document.getElementById("show-lot-id-toggle").addEventListener("change", async (e) => {
-    const enabled = e.target.checked;
-    try {
-      await apiCall("/api/admin/settings", "PUT", { showLotIdEnabled: enabled });
-      showToast(enabled ? "Lot ID shown on driver dashboard" : "Lot ID hidden from driver dashboard");
-    } catch (err) {
-      e.target.checked = !enabled;
-      showToast(err.message, true);
-    }
-  });
-
-  document.getElementById("force-splash-toggle").addEventListener("change", async (e) => {
-    const enabled = e.target.checked;
-    try {
-      await apiCall("/api/admin/settings", "PUT", { forceSplashEnabled: enabled });
-      showToast(enabled ? "Splash screen will show on every page load" : "Splash screen back to once per session");
-    } catch (err) {
-      e.target.checked = !enabled;
-      showToast(err.message, true);
-    }
-  });
-
-  // ==================== Lots ====================
-  async function loadCampuses() {
-    const campuses = await apiCall("/api/campuses", "GET");
-    const select = document.getElementById("lot-campus-select");
-    select.innerHTML = campuses.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
-  }
-
-  async function loadLots() {
-    const lots = await apiCall("/api/admin/lots", "GET");
-    const tbody = document.getElementById("lots-table");
-    tbody.innerHTML = lots.length ? "" : `<tr><td colspan="5" class="empty-row">No lots yet</td></tr>`;
-    lots.forEach(lot => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${lot.lotId}</td>
-        <td>${lot.name || ""}</td>
-        <td>${lot.campus ? lot.campus.name : ""}</td>
-        <td>${lot.entranceLat}, ${lot.entranceLng}</td>
-        <td><button data-id="${lot.lotId}">Delete</button></td>
-      `;
-      tr.querySelector("button").addEventListener("click", () => deleteLot(lot.lotId));
-      tbody.appendChild(tr);
+  // ---------- lot drawing (shared by previews and the link map) ----------
+  function spotCorners(s) {
+    const r = ((s.rotation || 0) * Math.PI) / 180, c = Math.cos(r), n = Math.sin(r);
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+      const x = (a * SPOT_W) / 2, y = (b * SPOT_H) / 2;
+      return { x: s.x + x * c - y * n, y: s.y + x * n + y * c };
     });
-    populateLotSelect(lots);
   }
 
-  async function deleteLot(lotId) {
-    try {
-      await apiCall(`/api/admin/lots/${lotId}`, "DELETE");
-      showToast(`Deleted lot ${lotId}`);
-      await loadLots();
-    } catch (err) {
-      showToast(err.message, true);
+  function drawLot(container, lotSpots, opts = {}) {
+    container.innerHTML = "";
+    if (!lotSpots.length) {
+      container.innerHTML = `<div class="none">${esc(opts.emptyText || "No spots yet")}</div>`;
+      return;
     }
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    lotSpots.forEach((s) => spotCorners(s).forEach((p) => {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+    }));
+    const pad = opts.pad ?? 40;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}`);
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    lotSpots.forEach((s) => {
+      const g = document.createElementNS(NS, "g");
+      g.setAttribute("transform", `rotate(${s.rotation || 0} ${s.x} ${s.y})`);
+      const rect = document.createElementNS(NS, "rect");
+      rect.setAttribute("x", s.x - SPOT_W / 2);
+      rect.setAttribute("y", s.y - SPOT_H / 2);
+      rect.setAttribute("width", SPOT_W);
+      rect.setAttribute("height", SPOT_H);
+      rect.setAttribute("rx", 5);
+      rect.setAttribute("class", `bay ${nodeOf(s) ? "linked" : "unlinked"}${s.id === opts.selectedId ? " selected" : ""}`);
+      if (opts.onClick) rect.addEventListener("click", () => opts.onClick(s));
+      g.appendChild(rect);
+      const t = document.createElementNS(NS, "text");
+      t.setAttribute("x", s.x); t.setAttribute("y", s.y);
+      t.setAttribute("class", "bay-num");
+      t.textContent = s.spotNum;
+      g.appendChild(t);
+      svg.appendChild(g);
+    });
+    container.appendChild(svg);
   }
 
-  document.getElementById("lot-form").addEventListener("submit", async (e) => {
+  // ==================== 1. Parking maps ====================
+  function renderLots() {
+    $("count-lots").textContent = lots.length;
+    const grid = $("lots-grid");
+    if (!lots.length) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">No parking lots yet — add one below.</div>`;
+      return;
+    }
+    grid.innerHTML = "";
+    lots.forEach((l) => {
+      const ls = spots.filter((s) => lotOf(s) === l.lotId);
+      const linked = ls.filter((s) => nodeOf(s)).length;
+      const card = document.createElement("div");
+      card.className = "card lot-card";
+      card.innerHTML = `
+        <div class="lot-preview"></div>
+        <div class="lot-body">
+          <div class="lot-title"><strong>${esc(lotName(l))}</strong><span>${esc(l.lotId)}</span></div>
+          <div class="lot-meta">
+            <span class="chip">${esc(l.campus ? l.campus.name : "No campus")}</span>
+            <span class="chip blue">${ls.length} spot${ls.length === 1 ? "" : "s"}</span>
+            <span class="chip ${ls.length && linked === ls.length ? "ok" : "warn"}">${linked}/${ls.length} linked</span>
+          </div>
+          <div class="lot-actions">
+            <a class="btn-primary" href="/prototype/designer.html?lot=${encodeURIComponent(l.lotId)}">Edit map &amp; sensor links</a>
+            <button type="button" class="btn-link-danger" data-act="delete" title="Delete lot">✕</button>
+          </div>
+        </div>`;
+      drawLot(card.querySelector(".lot-preview"), ls, { pad: 30, emptyText: "Empty map — open the editor to add spots" });
+      card.querySelector('[data-act="delete"]').addEventListener("click", () => deleteLot(l));
+      grid.appendChild(card);
+    });
+  }
+
+  async function deleteLot(l) {
+    if (!confirm(`Delete lot ${l.lotId}? Its spots, buildings and sidewalks are deleted too. This cannot be undone.`)) return;
+    try {
+      await apiCall(`/api/admin/lots/${encodeURIComponent(l.lotId)}`, "DELETE");
+      showToast(`Deleted lot ${l.lotId}`);
+      await refreshAll();
+    } catch (err) { showToast(err.message, true); }
+  }
+
+  $("lot-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const data = formToObject(e.target);
     try {
       await apiCall("/api/admin/lots", "POST", data);
-      showToast(`Created lot ${data.lotId}`);
+      showToast(`Created lot ${data.lotId} — open its map to add spots`);
       e.target.reset();
-      await loadLots();
-    } catch (err) {
-      showToast(err.message, true);
-    }
+      await refreshAll();
+    } catch (err) { showToast(err.message, true); }
   });
 
-  // ==================== Nodes ====================
-  async function loadNodes() {
-    const nodes = await apiCall("/api/admin/nodes", "GET");
-    const tbody = document.getElementById("nodes-table");
-    tbody.innerHTML = nodes.length ? "" : `<tr><td colspan="4" class="empty-row">No hardware nodes yet</td></tr>`;
-    nodes.forEach(node => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${node.nodeId}</td>
-        <td>${node.macAddress || ""}</td>
-        <td>${node.ipAddress || ""}</td>
-        <td><button data-id="${node.nodeId}">Delete</button></td>
-      `;
-      tr.querySelector("button").addEventListener("click", () => deleteNode(node.nodeId));
-      tbody.appendChild(tr);
-    });
-    populateNodeSelect(nodes);
-  }
+  // ==================== 2. Devices ====================
+  // Light formatting as the admin types: hex only, upper case, AA:BB:… grouping.
+  $("device-mac").addEventListener("input", (e) => {
+    const hex = e.target.value.replace(/[^0-9a-fA-F]/g, "").toUpperCase().slice(0, 12);
+    e.target.value = hex.match(/.{1,2}/g)?.join(":") ?? "";
+    $("device-id").placeholder = hex.length === 12 ? `Auto: DEV-${hex}` : "Auto: DEV-AABBCCDDEE01";
+  });
 
-  async function deleteNode(nodeId) {
-    try {
-      await apiCall(`/api/admin/nodes/${nodeId}`, "DELETE");
-      showToast(`Deleted node ${nodeId}`);
-      await loadNodes();
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  }
-
-  document.getElementById("node-form").addEventListener("submit", async (e) => {
+  $("device-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const data = formToObject(e.target);
-    try {
-      await apiCall("/api/admin/nodes", "POST", data);
-      showToast(`Created node ${data.nodeId}`);
-      e.target.reset();
-      await loadNodes();
-    } catch (err) {
-      showToast(err.message, true);
+    if ((data.macAddress || "").replace(/:/g, "").length !== 12) {
+      showToast("Enter the full 12-digit MAC address", true);
+      return;
     }
+    try {
+      const created = await apiCall("/api/admin/nodes", "POST", data);
+      showToast(`Registered ${created.macAddress} as ${created.nodeId}`);
+      e.target.reset();
+      $("device-id").placeholder = "Auto: DEV-AABBCCDDEE01";
+      await refreshAll();
+    } catch (err) { showToast(err.message, true); }
   });
 
-  // ==================== Spots ====================
-  async function loadSpots() {
-    const spots = await apiCall("/api/admin/spots", "GET");
-    const tbody = document.getElementById("spots-table");
-    tbody.innerHTML = spots.length ? "" : `<tr><td colspan="7" class="empty-row">No spots yet</td></tr>`;
-    spots.forEach(spot => {
-      const tr = document.createElement("tr");
-      const hw = spot.hardwareNode ? `${spot.hardwareNode.nodeId} / pin ${spot.sensorPin}` : `<span style="color:var(--text-muted);font-style:italic;">none</span>`;
-      tr.innerHTML = `
-        <td>${spot.spotNum}</td>
-        <td>${spot.parkingLot ? spot.parkingLot.lotId : ""}</td>
-        <td>${hw}</td>
-        <td>${spot.x}, ${spot.y}</td>
-        <td>${spot.rotation ?? 0}°</td>
-        <td><span class="status-pill status-${spot.status}">${spot.status}</span></td>
-        <td><button data-id="${spot.spotNum}">Delete</button></td>
-      `;
-      tr.querySelector("button").addEventListener("click", () => deleteSpot(spot.parkingLot ? spot.parkingLot.lotId : "", spot.spotNum));
-      tr.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        openSpotEditModal(spot);
+  function renderDevices() {
+    $("count-devices").textContent = nodes.length;
+    const list = $("device-list");
+    if (!nodes.length) {
+      list.innerHTML = `<div class="empty">No devices registered yet. Add one with its MAC address.</div>`;
+      return;
+    }
+    list.innerHTML = "";
+    nodes.forEach((n) => {
+      const wired = spots.filter((s) => nodeOf(s) === n.nodeId).sort((a, b) => (a.sensorPin ?? 0) - (b.sensorPin ?? 0));
+      const el = document.createElement("div");
+      el.className = "card device";
+      el.innerHTML = `
+        <div class="device-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg></div>
+        <div style="min-width:0;">
+          <div class="device-mac mono">${esc(n.macAddress || "No MAC registered")}</div>
+          <div class="device-sub">${esc(n.nodeId)}${n.ipAddress ? " · " + esc(n.ipAddress) : ""}</div>
+          <div class="device-links">${wired.length
+            ? wired.map((s) => `<span class="chip blue">${esc(lotOf(s))} · spot ${s.spotNum} · pin ${s.sensorPin}</span>`).join("")
+            : `<span class="chip warn">Not linked to any spot yet</span>`}</div>
+        </div>
+        <button type="button" class="btn-link-danger" ${wired.length ? `title="Unlink its ${wired.length} spot(s) first"` : ""}>Remove</button>`;
+      el.querySelector("button").addEventListener("click", () => deleteDevice(n, wired.length));
+      list.appendChild(el);
+    });
+  }
+
+  async function deleteDevice(n, wiredCount) {
+    if (wiredCount) {
+      showToast(`Remove ${n.nodeId}'s ${wiredCount} spot link(s) in the map editor first (click each linked spot)`, true);
+      return;
+    }
+    if (!confirm(`Remove device ${n.macAddress || n.nodeId}?`)) return;
+    try {
+      await apiCall(`/api/admin/nodes/${encodeURIComponent(n.nodeId)}`, "DELETE");
+      showToast(`Removed ${n.nodeId}`);
+      await refreshAll();
+    } catch (err) { showToast(err.message, true); }
+  }
+
+  // ==================== 4. Settings ====================
+  async function loadSettings() {
+    const settings = await apiCall("/api/admin/settings", "GET");
+    $("one-spot-per-device-toggle").checked = !!settings.oneSpotPerDeviceEnforced;
+    $("show-lot-id-toggle").checked = settings.showLotIdEnabled !== false;
+    $("force-splash-toggle").checked = !!settings.forceSplashEnabled;
+  }
+
+  function bindToggle(id, field, onMsg, offMsg) {
+    $(id).addEventListener("change", async (e) => {
+      const value = e.target.checked;
+      try {
+        await apiCall("/api/admin/settings", "PUT", { [field]: value });
+        showToast(value ? onMsg : offMsg);
+      } catch (err) {
+        e.target.checked = !value; // revert — the change didn't save
+        showToast(err.message, true);
+      }
+    });
+  }
+  bindToggle("one-spot-per-device-toggle", "oneSpotPerDeviceEnforced", "Enforcing one reservation per device", "One-per-device limit disabled for testing");
+  bindToggle("show-lot-id-toggle", "showLotIdEnabled", "Lot ID shown on driver dashboard", "Lot ID hidden from driver dashboard");
+  bindToggle("force-splash-toggle", "forceSplashEnabled", "Splash screen will show on every page load", "Splash screen back to once per session");
+
+  // ==================== 5. ESP simulator ====================
+  // Mirrors hardware/ParkingHub/ParkingHub.ino sendBatch(): same URL, same
+  // headers (Content-Type + X-API-Key) and the same JSON body shape
+  // {nodeId?, macAddress, updates:[{pin, status}]}. Uses the browser's native
+  // fetch directly; the admin-auth.js wrapper only watches /api/admin/ calls.
+  const INGEST_PATH = "/api/hardware/ingest";
+  const SIM_KEY_STORE = "uniparkSimApiKey"; // per-browser convenience only, never sent anywhere else
+  const normMac = (m) => String(m || "").replace(/[^0-9a-fA-F]/g, "").toUpperCase();
+  const simHistory = [];
+
+  try { $("sim-key").value = localStorage.getItem(SIM_KEY_STORE) || ""; } catch {}
+
+  function simStatus() { return document.querySelector('input[name="sim-status"]:checked').value; }
+
+  function simPayload() {
+    const body = {};
+    const nodeId = $("sim-node").value.trim();
+    if (nodeId) body.nodeId = nodeId;
+    body.macAddress = $("sim-mac").value.trim();
+    const pinRaw = $("sim-pin").value.trim();
+    body.updates = [{ pin: pinRaw === "" ? null : Number(pinRaw), status: simStatus() }];
+    return body;
+  }
+
+  function highlightJson(obj) {
+    return esc(JSON.stringify(obj, null, 2))
+      .replace(/&quot;([^&]*?)&quot;(\s*:)/g, '<span class="k">"$1"</span>$2')
+      .replace(/:\s&quot;([^&]*?)&quot;/g, ': <span class="s">"$1"</span>')
+      .replace(/:\s(-?\d+(\.\d+)?|null|true|false)/g, ': <span class="n">$1</span>');
+  }
+
+  function renderSimRequest() {
+    const key = $("sim-key").value;
+    const masked = key ? "•".repeat(Math.min(key.length, 12)) : "(empty)";
+    $("sim-request").innerHTML =
+      `<span class="m">POST</span> ${esc(location.origin + INGEST_PATH)}\n` +
+      `<span class="m">Content-Type:</span> application/json\n` +
+      `<span class="m">X-API-Key:</span> ${masked}\n\n` +
+      highlightJson(simPayload());
+  }
+
+  function renderSimQuick() {
+    const macRow = $("sim-mac-quick");
+    macRow.innerHTML = nodes.filter((n) => n.macAddress).map((n) =>
+      `<button type="button" data-mac="${esc(n.macAddress)}" class="${normMac(n.macAddress) === normMac($("sim-mac").value) ? "active" : ""}" title="${esc(n.nodeId)}">${esc(n.macAddress)}</button>`
+    ).join("") || `<span style="font-size:12px;color:var(--faint);font-weight:400;">No registered devices yet</span>`;
+    macRow.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      $("sim-mac").value = b.dataset.mac;
+      renderSimQuick(); renderSimRequest();
+    }));
+
+    // Pins that are actually linked on the chosen device first, then the firmware defaults.
+    const node = nodes.find((n) => normMac(n.macAddress) === normMac($("sim-mac").value) && normMac(n.macAddress));
+    const linkedPins = node ? spots.filter((s) => nodeOf(s) === node.nodeId).map((s) => s.sensorPin) : [];
+    const pins = [...new Set([...linkedPins, ...DEFAULT_PINS])].sort((a, b) => a - b);
+    const current = $("sim-pin").value.trim();
+    $("sim-pin-quick").innerHTML = pins.map((p) => {
+      const spot = node ? spots.find((s) => nodeOf(s) === node.nodeId && s.sensorPin === p) : null;
+      const label = spot ? `pin ${p} → spot ${spot.spotNum}` : `pin ${p}`;
+      return `<button type="button" data-pin="${p}" class="${String(p) === current ? "active" : ""}">${label}</button>`;
+    }).join("");
+    $("sim-pin-quick").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      $("sim-pin").value = b.dataset.pin;
+      renderSimQuick(); renderSimRequest();
+    }));
+  }
+
+  $("sim-mac").addEventListener("input", (e) => {
+    const hex = normMac(e.target.value).slice(0, 12);
+    e.target.value = hex.match(/.{1,2}/g)?.join(":") ?? "";
+    renderSimQuick(); renderSimRequest();
+  });
+  ["sim-pin", "sim-node"].forEach((id) => $(id).addEventListener("input", () => { renderSimQuick(); renderSimRequest(); }));
+  $("sim-key").addEventListener("input", () => {
+    try { localStorage.setItem(SIM_KEY_STORE, $("sim-key").value); } catch {}
+    renderSimRequest();
+  });
+  document.querySelectorAll('input[name="sim-status"]').forEach((r) => r.addEventListener("change", renderSimRequest));
+  $("sim-key-toggle").addEventListener("click", () => {
+    const k = $("sim-key"); const show = k.type === "password";
+    k.type = show ? "text" : "password"; $("sim-key-toggle").textContent = show ? "Hide" : "Show";
+  });
+
+  const statusChip = (st) => `<span class="st" style="background:${STATUS_COLORS[st] || "#888"}">${esc(st || "?")}</span>`;
+
+  $("sim-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = simPayload();
+    const pin = body.updates[0].pin;
+    if (normMac(body.macAddress).length !== 12) { showToast("Enter the full 12-digit MAC address", true); return; }
+    if (pin == null || !Number.isInteger(pin) || pin < 0) { showToast("Enter a sensor pin number", true); return; }
+
+    // Which spot(s) should this reading hit? (for the before → after check)
+    const node = nodes.find((n) => normMac(n.macAddress) === normMac(body.macAddress));
+    const targetIds = node ? spots.filter((s) => nodeOf(s) === node.nodeId && s.sensorPin === pin).map((s) => s.id) : [];
+    const before = Object.fromEntries(spots.filter((s) => targetIds.includes(s.id)).map((s) => [s.id, s.status]));
+
+    const btn = $("sim-send");
+    btn.classList.add("loading"); btn.textContent = "Sending…";
+    const t0 = performance.now();
+    let res = null, text = "", networkError = null;
+    try {
+      res = await fetch(INGEST_PATH, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-Key": $("sim-key").value },
+        body: JSON.stringify(body)
       });
-      tr.style.cursor = "context-menu";
-      tbody.appendChild(tr);
-    });
-  }
-
-  // ==================== Right-click raw-field editor ====================
-  let editingSpotNum = null;
-  let editingLotId = null; // spotNum is only unique within its lot, so both are needed to address it
-
-  function openSpotEditModal(spot) {
-    editingSpotNum = spot.spotNum;
-    editingLotId = spot.parkingLot ? spot.parkingLot.lotId : null;
-    document.getElementById("edit-modal-title").textContent = `Edit spot ${spot.spotNum}`;
-    document.getElementById("edit-node").value = spot.hardwareNode ? spot.hardwareNode.nodeId : "";
-    document.getElementById("edit-pin").value = spot.sensorPin ?? "";
-    document.getElementById("edit-x").value = spot.x;
-    document.getElementById("edit-y").value = spot.y;
-    document.getElementById("edit-rotation").value = spot.rotation ?? 0;
-    document.getElementById("edit-status").value = spot.status;
-    document.getElementById("edit-modal-overlay").style.display = "flex";
-  }
-
-  window.closeSpotEditModal = function () {
-    editingSpotNum = null;
-    editingLotId = null;
-    document.getElementById("edit-modal-overlay").style.display = "none";
-  };
-
-  window.saveSpotEdit = async function () {
-    if (editingSpotNum === null || !editingLotId) return;
-    const nodeId = document.getElementById("edit-node").value;
-    const pinRaw = document.getElementById("edit-pin").value;
-    const body = {
-      x: parseFloat(document.getElementById("edit-x").value),
-      y: parseFloat(document.getElementById("edit-y").value),
-      rotation: parseFloat(document.getElementById("edit-rotation").value) || 0,
-      status: document.getElementById("edit-status").value
-    };
-    // Both-or-neither, matching the backend's validation — only send
-    // hardware fields at all when a node was actually picked.
-    if (nodeId) {
-      body.nodeId = nodeId;
-      body.sensorPin = parseInt(pinRaw, 10);
-    }
-    try {
-      await apiCall(`/api/admin/lots/${editingLotId}/spots/${editingSpotNum}`, "PUT", body);
-      showToast(`Updated spot ${editingSpotNum}`);
-      closeSpotEditModal();
-      await loadSpots();
+      text = await res.text();
     } catch (err) {
-      showToast(err.message, true);
+      networkError = err;
     }
-  };
+    const ms = Math.round(performance.now() - t0);
+    btn.classList.remove("loading"); btn.textContent = "Send reading";
 
-  async function deleteSpot(lotId, spotNum) {
-    try {
-      await apiCall(`/api/admin/lots/${lotId}/spots/${spotNum}`, "DELETE");
-      showToast(`Deleted spot ${spotNum}`);
-      await loadSpots();
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  }
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
 
-  document.getElementById("spot-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const data = formToObject(e.target);
-    try {
-      const created = await apiCall("/api/admin/spots", "POST", data);
-      showToast(`Created spot ${created.spotNum}`);
-      e.target.reset();
-      await loadSpots();
-    } catch (err) {
-      showToast(err.message, true);
-    }
+    await refreshAll(); // re-read spots so we can show what actually changed
+    const after = spots.filter((s) => targetIds.includes(s.id));
+    renderSimResult({ body, res, data, ms, networkError, node, pin, before, after });
   });
 
-  // ==================== Select population ====================
-  function populateLotSelect(lots) {
-    const select = document.getElementById("spot-lot-select");
-    select.innerHTML = lots.map(l => `<option value="${l.lotId}">${l.lotId}</option>`).join("");
-  }
-  function populateNodeSelect(nodes) {
-    const options = `<option value="">— none —</option>` + nodes.map(n => `<option value="${n.nodeId}">${n.nodeId}</option>`).join("");
-    document.getElementById("spot-node-select").innerHTML = options;
-    const editSelect = document.getElementById("edit-node");
-    if (editSelect) editSelect.innerHTML = options;
+  function renderSimResult({ body, res, data, ms, networkError, node, pin, before, after }) {
+    const httpEl = $("sim-http"), out = $("sim-result");
+    let kind, title, detail = "", changeHtml = "";
+
+    if (networkError) {
+      httpEl.innerHTML = `<span class="http-badge bad">network error</span>`;
+      kind = "bad"; title = "Couldn't reach the server"; detail = esc(networkError.message);
+    } else {
+      const ok = res.ok;
+      httpEl.innerHTML = `<span class="http-badge ${ok ? "ok" : "bad"}">HTTP ${res.status} · ${ms} ms</span>`;
+      const msg = data && data.message ? data.message : "";
+      if (ok && data && data.applied > 0) {
+        kind = "ok"; title = `Reading applied to ${after.length || data.applied} spot${(after.length || data.applied) === 1 ? "" : "s"}`;
+        detail = node ? `Device ${esc(node.nodeId)}, pin ${pin}.` : "";
+        changeHtml = after.map((s) => {
+          const was = before[s.id];
+          return `<div class="spot-change"><strong>${esc(lotOf(s))} · spot ${s.spotNum}</strong> ${statusChip(was)} → ${statusChip(s.status)}${was === s.status ? ` <span>(already ${esc(s.status)})</span>` : ""}</div>`;
+        }).join("");
+      } else if (ok && data && data.unresolved > 0) {
+        kind = "warn"; title = `Device recognised, but no spot is linked to pin ${pin}`;
+        detail = `Open the lot's map (<a href="#maps">Parking maps</a> → Edit map), click the spot and link it to ${esc(node && node.macAddress ? node.macAddress : "this device")} pin ${pin}, then send again.`;
+      } else if (res.status === 401) {
+        kind = "bad"; title = "API key rejected";
+        detail = "The X-API-Key must equal the server's HARDWARE_API_KEY environment variable — the same value flashed into the ESP as API_KEY. (Only if that variable is unset is the key <code>change-me</code>.)";
+      } else if (res.status === 400 && /Unknown macAddress/i.test(msg)) {
+        kind = "bad"; title = "This MAC isn't registered";
+        detail = `Register it on the <a href="#devices">Devices</a> tab first. Server said: ${esc(msg)}`;
+      } else if (res.status === 403) {
+        kind = "bad"; title = "MAC doesn't match the Node ID";
+        detail = `The server rejected the pair as a possible impostor. Clear the Node ID field or fix the MAC. Server said: ${esc(msg)}`;
+      } else {
+        kind = ok ? "warn" : "bad"; title = ok ? "Request accepted" : "Request failed";
+        detail = esc(msg || "");
+      }
+    }
+
+    const icon = kind === "ok" ? "✓" : kind === "warn" ? "!" : "✕";
+    out.innerHTML = `
+      <div class="verdict ${kind}">
+        <div class="icon">${icon}</div>
+        <div><strong>${title}</strong><span>${detail}</span>${changeHtml}</div>
+      </div>
+      <pre class="code">${data ? highlightJson(data) : '<span class="m">(no response body)</span>'}</pre>`;
+
+    simHistory.unshift({
+      time: new Date().toLocaleTimeString(),
+      mac: body.macAddress, pin, status: body.updates[0].status,
+      http: networkError ? "—" : res.status,
+      result: kind === "ok" ? `${after.map((s) => "spot " + s.spotNum).join(", ") || "applied"}` : title
+    });
+    simHistory.length = Math.min(simHistory.length, 10);
+    $("sim-history").innerHTML = simHistory.map((h) => `
+      <tr><td>${esc(h.time)}</td><td class="mono">${esc(h.mac)}</td><td>${h.pin}</td><td>${statusChip(h.status)}</td>
+      <td>${h.http}</td><td>${esc(h.result)}</td></tr>`).join("");
   }
 
+  // ==================== Loading + live sync ====================
   async function refreshAll() {
-    await loadCampuses();
-    await loadLots();
-    await loadNodes();
-    await loadSpots();
+    try {
+      [lots, nodes, spots] = await Promise.all([
+        apiCall("/api/admin/lots", "GET"),
+        apiCall("/api/admin/nodes", "GET"),
+        apiCall("/api/admin/spots", "GET")
+      ]);
+    } catch (err) {
+      showToast(err.message, true);
+      return;
+    }
+    renderLots();
+    renderDevices();
+    renderSimQuick();
+    renderSimRequest();
   }
 
-  // ==================== Live sync with designer / other admin tabs ====================
+  async function loadCampuses() {
+    try {
+      campuses = await apiCall("/api/campuses", "GET");
+      $("lot-campus-select").innerHTML = campuses.length
+        ? campuses.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")
+        : `<option value="">No campuses configured</option>`;
+    } catch (err) { showToast(err.message, true); }
+  }
+
+  let refreshQueued = null;
+  function queueRefresh() { // coalesce bursts of socket messages (e.g. a designer save) into one reload
+    clearTimeout(refreshQueued);
+    refreshQueued = setTimeout(refreshAll, 250);
+  }
+
   function connectLayoutSync() {
     const socket = new SockJS(`${API_BASE}/ws`);
     const stompClient = Stomp.over(socket);
     stompClient.debug = null;
-
     stompClient.connect({}, () => {
-      document.getElementById("sync-indicator").textContent = "● live sync";
-      // Each topic only re-fetches the one resource type it covers,
-      // rather than the whole layout, so a spot edit elsewhere doesn't
-      // also re-pull lots and nodes.
-      stompClient.subscribe("/topic/lots", () => loadLots());
-      stompClient.subscribe("/topic/lots/deleted", () => loadLots());
-      stompClient.subscribe("/topic/spots", () => loadSpots());
-      stompClient.subscribe("/topic/spots/deleted", () => loadSpots());
-      // Hardware nodes have no dedicated message type — /topic/layout is
-      // still used for those.
-      stompClient.subscribe("/topic/layout", () => loadNodes());
+      $("sync-indicator").textContent = "● live sync";
+      ["/topic/lots", "/topic/lots/deleted", "/topic/spots", "/topic/spots/deleted", "/topic/layout"]
+        .forEach((topic) => stompClient.subscribe(topic, queueRefresh));
     }, () => {
-      document.getElementById("sync-indicator").textContent = "○ sync offline";
+      $("sync-indicator").textContent = "○ sync offline";
       setTimeout(connectLayoutSync, 3000);
     });
   }
 
-  loadSettings();
+  const TABS = ["maps", "devices", "simulator", "settings"];
+  const tabFromHash = () => { const t = (location.hash || "").slice(1); return TABS.includes(t) ? t : "maps"; };
+  window.addEventListener("hashchange", () => showTab(tabFromHash()));
+  showTab(tabFromHash());
+  loadSettings().catch((err) => showToast(err.message, true));
+  loadCampuses();
   refreshAll();
   connectLayoutSync();
 </script>
