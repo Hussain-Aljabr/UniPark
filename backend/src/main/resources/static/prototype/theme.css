@@ -1,0 +1,244 @@
+/*
+ * UniPark — shared visual theme for Imam Abdulrahman Bin Faisal University (IAU).
+ *
+ * Colours come from the IAU parking logo (logo.png): the sign blue #17528F on
+ * white, deepened to a navy for chrome, with a restrained sand-gold accent and
+ * a faint eight-point-star geometric pattern in the header.
+ * Status colours (available / pending / occupied) are semantic and stay
+ * green / amber / red so they read instantly on the map.
+ *
+ * Linked from every page in /prototype/. Page-specific layout lives in each
+ * page's own <style> block; this file holds tokens and shared components only.
+ */
+
+:root {
+  /* Brand */
+  --iau-blue: #17528f;
+  --iau-blue-600: #1d63a8;
+  --iau-blue-700: #0f3d6e;
+  --iau-navy: #0a2a4d;
+  --iau-sky: #5b9bd5;
+  --iau-blue-50: #eef4fb;
+  --iau-blue-100: #dbe7f5;
+  --gold: #b8925a;
+  --gold-600: #9c7742;
+  --gold-300: #e2c48f;
+  --gold-50: #f8f2e7;
+
+  /* Surfaces & text */
+  --bg: #f3f6f9;
+  --surface: #ffffff;
+  --surface-2: #f7f9fc;
+  --border: #e1e7ee;
+  --border-strong: #c7d2de;
+  --text: #13253a;
+  --muted: #5d6b7b;
+  --faint: #8a97a6;
+
+  /* Semantic */
+  --status-available: #2e9e6a;
+  --status-pending: #e0a526;
+  --status-occupied: #c8473f;
+  --danger: #c8473f;
+  --danger-600: #a93931;
+  --danger-50: #fcecea;
+  --success-50: #e7f5ee;
+  --warning-50: #fdf5e2;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(10, 42, 77, 0.06), 0 1px 3px rgba(10, 42, 77, 0.08);
+  --shadow: 0 6px 16px rgba(10, 42, 77, 0.08), 0 1px 3px rgba(10, 42, 77, 0.06);
+  --shadow-lg: 0 20px 50px rgba(10, 42, 77, 0.2);
+  --ring: 0 0 0 3px rgba(23, 82, 143, 0.22);
+
+  --font: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, "Segoe UI", Tahoma, Arial, sans-serif;
+
+  /* Eight-point star lattice — white on dark, blue on light */
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.09' stroke-width='1'%3E%3Crect x='18' y='18' width='28' height='28'/%3E%3Crect x='18' y='18' width='28' height='28' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Cpath d='M0 0L18 18M64 0L46 18M0 64L18 46M64 64L46 46'/%3E%3C/g%3E%3C/svg%3E");
+  --pattern-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%2317528f' stroke-opacity='0.06' stroke-width='1'%3E%3Crect x='18' y='18' width='28' height='28'/%3E%3Crect x='18' y='18' width='28' height='28' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Cpath d='M0 0L18 18M64 0L46 18M0 64L18 46M64 64L46 46'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* Legacy names — still referenced by inline styles inside the page scripts */
+  --brand-blue: var(--iau-blue);
+  --brand-blue-dark: var(--iau-blue-700);
+  --card-bg: var(--surface);
+  --card-border: var(--border);
+  --page-bg: var(--bg);
+  --text-primary: var(--text);
+  --text-muted: var(--muted);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.92em; }
+
+/* ---------- Header ---------- */
+#top-accent {
+  height: 4px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, var(--gold-600), var(--gold-300) 50%, var(--gold-600));
+}
+
+#app-header {
+  position: relative;
+  z-index: 20;
+  min-height: 62px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px;
+  color: #fff;
+  background:
+    var(--pattern) 0 0 / 64px 64px,
+    linear-gradient(115deg, var(--iau-navy) 0%, var(--iau-blue-700) 45%, var(--iau-blue) 100%);
+  box-shadow: 0 2px 12px rgba(10, 42, 77, 0.25);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  text-decoration: none;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.brand img {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: #fff;
+  object-fit: contain;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
+  flex-shrink: 0;
+}
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.brand-name { font-weight: 700; font-size: 17px; letter-spacing: 0.2px; }
+.brand-name b { color: var(--gold-300); font-weight: 700; }
+.brand-sub { font-size: 11px; opacity: 0.78; white-space: nowrap; }
+
+.header-sep {
+  width: 1px;
+  height: 30px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+.header-title {
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.header-spacer { flex: 1; min-width: 8px; }
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.9);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s;
+}
+.nav-link:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
+.nav-link:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 2px; }
+
+@media (max-width: 760px) {
+  #app-header { padding: 8px 12px; gap: 8px; min-height: 56px; overflow-x: auto; }
+  .brand-text, .header-sep { display: none; }
+  .brand img { width: 34px; height: 34px; }
+  .nav-link { padding: 6px 10px; font-size: 12.5px; }
+}
+
+/* ---------- Buttons ---------- */
+.btn, .btn-primary, .btn-secondary, .btn-danger, .btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.btn-primary { background: var(--iau-blue); color: #fff; box-shadow: 0 1px 2px rgba(10, 42, 77, 0.2); }
+.btn-primary:hover:not(:disabled) { background: var(--iau-blue-700); }
+.btn-secondary { background: #fff; color: var(--text); border-color: var(--border-strong); }
+.btn-secondary:hover:not(:disabled) { background: var(--iau-blue-50); border-color: var(--iau-blue); color: var(--iau-blue-700); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: var(--danger-600); }
+.btn-gold { background: var(--gold); color: #fff; }
+.btn-gold:hover:not(:disabled) { background: var(--gold-600); }
+.btn:focus-visible, .btn-primary:focus-visible, .btn-secondary:focus-visible,
+.btn-danger:focus-visible, .btn-gold:focus-visible { outline: none; box-shadow: var(--ring); }
+.btn:disabled, .btn-primary:disabled, .btn-secondary:disabled,
+.btn-danger:disabled, .btn-gold:disabled { opacity: 0.55; cursor: default; }
+
+/* ---------- Form controls ---------- */
+input[type="text"], input[type="password"], input[type="number"], input[type="search"], select, textarea {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 9px 12px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus,
+input[type="search"]:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--iau-blue);
+  box-shadow: var(--ring);
+}
+::placeholder { color: var(--faint); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--iau-blue); }
+
+/* ---------- Toast ---------- */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5000;
+  display: none;
+  max-width: calc(100vw - 32px);
+  padding: 11px 18px;
+  border-radius: 10px;
+  background: var(--iau-blue-700);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+}
+
+/* ---------- Scrollbars ---------- */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }

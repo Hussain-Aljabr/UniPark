@@ -8,195 +8,207 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="same-origin">
-<title>[Prototype] Admin Sign In — Smart Campus Parking</title>
+<title>Admin Sign In — UniPark · IAU</title>
 <link rel="icon" type="image/png" href="/prototype/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/prototype/theme.css">
 
 <style>
-  :root {
-    --brand-blue: #1a5c96;
-    --brand-blue-dark: #103a63;
-    --card-bg: #ffffff;
-    --card-border: #1c2c3d;
-    --page-bg: #eef3f8;
-    --text-primary: #16232f;
-    --text-muted: #5f6b78;
-    --error: #b0413e;
-    --error-bg: #fbeceb;
-    --ok: #1e7a4c;
-    --ok-bg: #e7f5ee;
-    --warn-bg: #fff6e0;
-    --warn-border: #d9a520;
+  html, body { min-height: 100%; }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ---------- Two-panel shell ---------- */
+  .auth-shell {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 0;
   }
 
-  * { box-sizing: border-box; }
-
-  html, body {
-    margin: 0;
-    min-height: 100%;
-    font-family: system-ui, "Segoe UI", Arial, sans-serif;
-    color: var(--text-primary);
-    background: var(--page-bg);
+  .auth-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+    padding: 56px clamp(28px, 6vw, 80px);
+    color: #fff;
+    background:
+      var(--pattern) 0 0 / 64px 64px,
+      radial-gradient(circle at 85% 15%, rgba(91, 155, 213, 0.35), transparent 55%),
+      linear-gradient(150deg, var(--iau-navy) 0%, var(--iau-blue-700) 55%, var(--iau-blue) 100%);
+  }
+  .auth-hero::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--gold-600), var(--gold-300), var(--gold-600));
+  }
+  .hero-logo {
+    width: 92px;
+    height: 92px;
+    border-radius: 20px;
+    background: #fff;
+    object-fit: contain;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3), 0 0 0 4px rgba(255, 255, 255, 0.15);
+  }
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--gold-300);
+  }
+  .hero-kicker::before { content: ""; width: 22px; height: 2px; background: var(--gold-300); }
+  .auth-hero h2 { margin: 0; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1; font-weight: 700; }
+  .auth-hero h2 b { color: var(--gold-300); }
+  .hero-lead { margin: 0; max-width: 440px; font-size: 15px; line-height: 1.6; color: rgba(255, 255, 255, 0.82); }
+  .hero-uni {
+    margin-top: 6px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    max-width: 440px;
+  }
+  .hero-uni .ar { font-size: 18px; font-weight: 600; direction: rtl; text-align: left; unicode-bidi: plaintext; }
+  .hero-uni .en { font-size: 13px; color: rgba(255, 255, 255, 0.7); margin-top: 2px; }
+  .hero-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 440px; }
+  .hero-points li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: rgba(255, 255, 255, 0.88); }
+  .hero-points li::before {
+    content: "";
+    width: 8px; height: 8px;
+    transform: rotate(45deg);
+    background: var(--gold-300);
+    flex-shrink: 0;
   }
 
-  #top-accent {
-    height: 8px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Cpolygon fill='%231a5c96' points='0,0 12,0 18,8 6,8'/%3E%3Cpolygon fill='%23eef3f8' points='12,0 24,0 30,8 18,8'/%3E%3Cpolygon fill='%23103a63' points='24,0 36,0 42,8 30,8'/%3E%3Cpolygon fill='%235b9bd5' points='36,0 48,0 54,8 42,8'/%3E%3Cpolygon fill='%235b9bd5' points='-12,0 0,0 6,8 -6,8'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 8px;
-  }
-
-  #app-header {
-    height: 48px;
-    background: var(--brand-blue);
+  .auth-panel {
     display: flex;
     align-items: center;
-    padding: 0 14px;
-  }
-  #app-header .label {
-    background: #fff;
-    border: 1.5px solid var(--card-border);
-    border-radius: 3px;
-    padding: 6px 12px;
-    font-weight: 700;
-    font-size: 14px;
-  }
-  #app-header a {
-    margin-left: auto;
-    color: #fff;
-    font-size: 13px;
-    text-decoration: none;
-    border: 1px solid rgba(255,255,255,0.6);
-    padding: 5px 10px;
-    border-radius: 3px;
-  }
-
-  main {
-    display: flex;
     justify-content: center;
-    padding: 48px 16px 60px;
+    padding: 48px 20px;
+    background: var(--pattern-light) 0 0 / 64px 64px, var(--bg);
   }
 
+  /* ---------- Card ---------- */
   .card {
     width: 100%;
-    max-width: 400px;
-    background: var(--card-bg);
-    border: 1.5px solid var(--card-border);
-    border-radius: 3px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    max-width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
   }
   .card-head {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 18px 20px 14px;
-    border-bottom: 1px solid #d5dde6;
+    gap: 14px;
+    padding: 24px 26px 18px;
   }
-  .card-head img { width: 40px; height: 40px; object-fit: contain; }
-  .card-head h1 { margin: 0; font-size: 18px; }
-  .card-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
-  .card-body { padding: 18px 20px 20px; }
+  .card-head img {
+    width: 44px; height: 44px;
+    border-radius: 11px;
+    object-fit: contain;
+    border: 1px solid var(--border);
+  }
+  .card-head h1 { margin: 0; font-size: 20px; font-weight: 700; }
+  .card-head p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+  .card-body { padding: 4px 26px 26px; }
 
-  label {
-    display: block;
-    font-size: 13px;
-    font-weight: 600;
-    margin: 0 0 5px;
-  }
-  .field { margin-bottom: 14px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 6px; color: var(--text); }
+  .field { margin-bottom: 16px; }
   .input-wrap { position: relative; }
-  input[type=text], input[type=password] {
-    width: 100%;
-    font: inherit;
-    font-size: 15px;
-    padding: 9px 10px;
-    border: 1.5px solid #9aa8b6;
-    border-radius: 3px;
-    background: #fff;
-    color: var(--text-primary);
-  }
-  input:focus {
-    outline: none;
-    border-color: var(--brand-blue);
-    box-shadow: 0 0 0 3px rgba(26,92,150,0.2);
-  }
-  .input-wrap input { padding-right: 60px; }
+  input[type=text], input[type=password] { width: 100%; font-size: 15px; padding: 11px 12px; }
+  .input-wrap input { padding-right: 64px; }
   .toggle-vis {
     position: absolute;
     right: 6px; top: 50%;
     transform: translateY(-50%);
     background: none;
     border: none;
-    color: var(--brand-blue);
+    border-radius: 6px;
+    color: var(--iau-blue);
     font: inherit;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    padding: 4px 6px;
+    padding: 5px 8px;
   }
-  .hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .toggle-vis:hover { background: var(--iau-blue-50); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
-  .btn {
-    display: inline-block;
-    width: 100%;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    padding: 10px 14px;
-    border-radius: 3px;
-    cursor: pointer;
-    text-align: center;
-    text-decoration: none;
-    border: 1.5px solid var(--card-border);
-  }
-  .btn-primary { background: var(--brand-blue); color: #fff; }
-  .btn-primary:hover:not(:disabled) { background: var(--brand-blue-dark); }
-  .btn-secondary { background: #fff; color: var(--text-primary); }
-  .btn-secondary:hover:not(:disabled) { background: #f2f5f8; }
-  .btn:disabled { opacity: 0.6; cursor: default; }
+  .btn { width: 100%; padding: 11px 16px; font-size: 15px; }
   .btn-row { display: flex; gap: 10px; margin-top: 10px; }
-  .btn-row .btn { flex: 1; }
+  .btn-row .btn { flex: 1; font-size: 14px; }
 
   .alert {
     display: none;
     font-size: 13px;
-    padding: 9px 11px;
-    border-radius: 3px;
-    margin-bottom: 14px;
+    line-height: 1.5;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 16px;
     border: 1px solid;
   }
   .alert.show { display: block; }
-  .alert.error { background: var(--error-bg); border-color: var(--error); color: var(--error); }
-  .alert.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
-  .alert.warn { background: var(--warn-bg); border-color: var(--warn-border); color: #6b5000; }
+  #password-required-alert { display: block; }
+  .alert.error { background: var(--danger-50); border-color: rgba(200, 71, 63, 0.35); color: var(--danger-600); }
+  .alert.ok { background: var(--success-50); border-color: rgba(46, 158, 106, 0.35); color: #1d7a50; }
+  .alert.warn { background: var(--warning-50); border-color: rgba(224, 165, 38, 0.45); color: #7a5600; }
 
   .hidden { display: none !important; }
 
   dl.session {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 6px 14px;
+    gap: 10px 16px;
     font-size: 14px;
-    margin: 0 0 16px;
+    margin: 0 0 18px;
+    padding: 14px 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
-  dl.session dt { color: var(--text-muted); }
+  dl.session dt { color: var(--muted); }
   dl.session dd { margin: 0; font-weight: 600; word-break: break-word; }
 
   .test-out {
     margin-top: 14px;
     font-family: ui-monospace, Consolas, monospace;
     font-size: 12px;
-    background: #f4f7fa;
-    border: 1px solid #d5dde6;
-    border-radius: 3px;
-    padding: 8px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
     white-space: pre-wrap;
     word-break: break-word;
     max-height: 180px;
     overflow: auto;
   }
   .note {
-    margin-top: 16px;
+    display: flex;
+    gap: 8px;
+    margin: 18px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
     font-size: 12px;
-    color: var(--text-muted);
-    line-height: 1.45;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 860px) {
+    .auth-shell { grid-template-columns: 1fr; }
+    .auth-hero { padding: 36px 24px 40px; gap: 16px; }
+    .hero-logo { width: 64px; height: 64px; border-radius: 14px; }
+    .hero-points { display: none; }
+    .auth-panel { padding: 28px 16px 48px; align-items: flex-start; }
   }
 </style>
 </head>
@@ -204,11 +216,40 @@
 
 <div id="top-accent"></div>
 <header id="app-header">
-  <div class="label">Admin Sign In</div>
-  <a href="/prototype/index.html">Driver dashboard</a>
+  <a class="brand" href="/prototype/index.html">
+    <img src="/prototype/logo.png" alt="">
+    <span class="brand-text">
+      <span class="brand-name">Uni<b>Park</b></span>
+      <span class="brand-sub">Imam Abdulrahman Bin Faisal University</span>
+    </span>
+  </a>
+  <span class="header-sep"></span>
+  <span class="header-title">Admin Sign In</span>
+  <span class="header-spacer"></span>
+  <a class="nav-link" href="/prototype/index.html">Driver dashboard</a>
 </header>
 
-<main>
+<main class="auth-shell">
+
+  <aside class="auth-hero">
+    <img class="hero-logo" src="/prototype/logo.png" alt="IAU parking logo">
+    <span class="hero-kicker">Administration</span>
+    <h2>Smart Campus<br><b>Parking</b></h2>
+    <p class="hero-lead">
+      Manage parking lots, design spot layouts and wire sensors for the IAU campus.
+    </p>
+    <ul class="hero-points">
+      <li>Live occupancy from ESP32 sensor hubs</li>
+      <li>Visual lot designer with drag &amp; snap</li>
+      <li>Anonymous driver reservations</li>
+    </ul>
+    <div class="hero-uni">
+      <div class="ar" lang="ar">جامعة الإمام عبدالرحمن بن فيصل</div>
+      <div class="en">Imam Abdulrahman Bin Faisal University</div>
+    </div>
+  </aside>
+
+  <div class="auth-panel">
 
   <!-- ===== 1. Sign in ===== -->
   <section class="card" id="login-card">
@@ -314,6 +355,7 @@
     </div>
   </section>
 
+  </div>
 </main>
 
 <script>
