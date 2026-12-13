@@ -7,207 +7,282 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>[Prototype] Smart Campus Parking</title>
+<meta name="theme-color" content="#0a2a4d">
+<title>UniPark — Smart Campus Parking · IAU</title>
 <link rel="icon" type="image/png" href="/prototype/logo.png">
-
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<link rel="stylesheet" href="/prototype/theme.css">
 <style>
-  :root {
-    /* Blue/white palette lifted from the IAU parking-sign logo. Status
-       colors stay their original green/amber/red — those are semantic
-       (available/pending/occupied), not brand chrome, so they're kept
-       distinct from the blue theme rather than tinted to match it. */
-    --brand-blue: #1a5c96;
-    --brand-blue-dark: #103a63;
-    --card-bg: #ffffff;
-    --card-border: #1c2c3d;
-    --page-bg: #eef3f8;
-    --text-primary: #16232f;
-    --text-muted: #5f6b78;
-    --status-available: #4a9b6e;
-    --status-pending: #d4a017;
-    --status-occupied: #b0413e;
-  }
+  html, body { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
 
-  html, body {
-    height: 100%; margin: 0;
-    font-family: system-ui, "Segoe UI", Arial, sans-serif;
-    color: var(--text-primary);
-    overflow: hidden;
-  }
-
-  body {
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* ---------- Woven top accent strip — blue/white, echoing the sign logo ---------- */
-  #top-accent {
-    height: 8px;
-    flex-shrink: 0;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Cpolygon fill='%231a5c96' points='0,0 12,0 18,8 6,8'/%3E%3Cpolygon fill='%23eef3f8' points='12,0 24,0 30,8 18,8'/%3E%3Cpolygon fill='%23103a63' points='24,0 36,0 42,8 30,8'/%3E%3Cpolygon fill='%235b9bd5' points='36,0 48,0 54,8 42,8'/%3E%3Cpolygon fill='%235b9bd5' points='-12,0 0,0 6,8 -6,8'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 8px;
-  }
-
-  /* ---------- Header bar ---------- */
-  #app-header {
-    height: 48px;
-    flex-shrink: 0;
-    background: var(--brand-blue);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 0 14px;
-  }
-
+  /* ---------- Header ---------- */
   #header-lot-name {
     flex: 1;
     min-width: 0;
     color: #fff;
-    font-weight: 700;
-    font-size: 15px;
+    font-weight: 600;
+    font-size: 16px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   #back-btn, #release-btn {
-    background: #fff;
-    border: 1.5px solid var(--card-border);
-    border-radius: 3px;
-    padding: 6px 14px;
-    font-weight: 700;
-    font-size: 14px;
-    font-family: inherit;
-    color: var(--text-primary);
-    cursor: pointer;
-    flex-shrink: 0;
     display: none; /* shown via JS: back-btn once on the dashboard screen, release-btn only while a spot is held */
+    flex-shrink: 0;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
   }
-
+  #back-btn {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+  #back-btn:hover { background: rgba(255, 255, 255, 0.2); }
   #release-btn {
-    color: #a33;
-    border-color: #a33;
+    color: #fff;
+    background: var(--danger);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   }
+  #release-btn:hover { background: var(--danger-600); }
 
   /* ---------- Lot picker screen ---------- */
   #lot-picker-screen {
     flex: 1;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
     overflow-y: auto;
-    padding: 40px 20px;
-    box-sizing: border-box;
-    background: var(--page-bg);
+    background: var(--bg);
   }
-  .picker-wrap { max-width: 640px; width: 100%; }
-  .picker-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .picker-hero {
+    width: 100%;
+    padding: 34px 20px 70px;
+    color: #fff;
+    background:
+      var(--pattern) 0 0 / 64px 64px,
+      radial-gradient(circle at 80% 0%, rgba(91, 155, 213, 0.35), transparent 60%),
+      linear-gradient(160deg, var(--iau-blue-700) 0%, var(--iau-blue) 100%);
+    display: flex;
+    justify-content: center;
+  }
+  .picker-hero-inner { max-width: 680px; width: 100%; }
+  .picker-header { display: flex; align-items: center; gap: 14px; }
   .picker-logo {
-    width: 40px; height: 40px; border-radius: 0; flex-shrink: 0;
-    box-shadow: 0 2px 8px rgba(26, 92, 150, 0.25);
+    width: 52px; height: 52px;
+    border-radius: 13px;
+    background: #fff;
+    object-fit: contain;
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
   }
-  .picker-header h2 { flex: 1; min-width: 0; margin: 0; font-size: 20px; }
+  .picker-titles { flex: 1; min-width: 0; }
+  .picker-kicker { font-size: 12px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold-300); }
+  .picker-header h2 { margin: 2px 0 0; font-size: 26px; font-weight: 700; line-height: 1.15; }
   .gear-btn {
-    flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
-    border: 1.5px solid var(--card-border); background: var(--card-bg);
-    font-size: 16px; cursor: pointer; color: var(--text-primary);
+    flex-shrink: 0;
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
     display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
   }
-  .gear-btn:hover { background: #f5f6f5; }
-  #geo-note { color: var(--text-muted); font-size: 12.5px; margin: 0 0 16px; }
+  .gear-btn:hover { background: rgba(255, 255, 255, 0.2); }
+  .picker-uni { margin: 14px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.75); }
+  .picker-uni span[lang="ar"] { font-weight: 600; color: #fff; margin-right: 8px; }
+
+  .picker-wrap {
+    max-width: 680px;
+    width: 100%;
+    margin-top: -44px;
+    padding: 0 16px 48px;
+  }
+  .search-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .search-box { position: relative; }
+  .search-box svg {
+    position: absolute;
+    left: 14px; top: 50%;
+    width: 18px; height: 18px;
+    transform: translateY(-50%);
+    color: var(--faint);
+    pointer-events: none;
+  }
   #lot-search {
-    width: 100%; box-sizing: border-box;
-    padding: 9px 12px; margin-bottom: 16px;
-    border: 1.5px solid var(--card-border); border-radius: 3px; font-size: 14px;
+    width: 100%;
+    padding: 12px 14px 12px 42px;
+    font-size: 15px;
+    border-radius: 10px;
+    background: var(--surface-2);
   }
-  #lot-list-empty { color: var(--text-muted); font-style: italic; font-size: 13px; display: none; }
+  #lot-search:focus { background: #fff; }
+  #geo-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12.5px;
+    margin: 10px 2px 0;
+  }
+  #geo-note::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+  #lot-list { display: grid; gap: 10px; }
+  #lot-list-empty {
+    display: none;
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+    padding: 28px 16px;
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+  }
 
   .lot-card {
-    display: flex; align-items: center; gap: 12px;
-    width: 100%; box-sizing: border-box; text-align: left;
-    background: var(--card-bg); border: 1.5px solid var(--card-border); border-radius: 3px;
-    padding: 12px 14px; margin-bottom: 8px; cursor: pointer;
-    font-family: inherit; color: inherit;
+    position: relative;
+    display: flex; align-items: center; gap: 14px;
+    width: 100%;
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px 44px 15px 16px;
+    cursor: pointer;
+    color: inherit;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s;
   }
-  .lot-card:hover { background: #f5f6f5; }
+  .lot-card::after {
+    content: "";
+    position: absolute;
+    right: 18px; top: 50%;
+    width: 8px; height: 8px;
+    border-top: 2px solid var(--faint);
+    border-right: 2px solid var(--faint);
+    transform: translateY(-50%) rotate(45deg);
+    transition: border-color 0.15s, right 0.15s;
+  }
+  .lot-card:hover, .lot-card:focus-visible {
+    outline: none;
+    border-color: var(--iau-blue-100);
+    box-shadow: var(--shadow);
+    transform: translateY(-1px);
+  }
+  .lot-card:hover::after, .lot-card:focus-visible::after { border-color: var(--iau-blue); right: 15px; }
+  .lot-card:focus-visible { box-shadow: var(--ring); }
   .lot-card, .lot-card * { user-select: none; -webkit-user-select: none; }
   .lot-card-dot {
-    width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
-    border: 1px solid rgba(0,0,0,0.3);
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.05), inset 0 0 0 2px rgba(255, 255, 255, 0.35);
   }
-  .lot-card-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-  .lot-card-id { font-weight: 700; font-size: 14px; }
-  .lot-card-sub { font-size: 12.5px; color: var(--text-muted); }
+  .lot-card-main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+  .lot-card-id { font-weight: 600; font-size: 15px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lot-card-sub { font-size: 13px; color: var(--muted); }
   .lot-card-mine {
-    flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--brand-blue);
-    border: 1px solid var(--brand-blue); border-radius: 10px; padding: 2px 8px;
+    flex-shrink: 0;
+    font-size: 11.5px; font-weight: 700;
+    color: var(--gold-600);
+    background: var(--gold-50);
+    border: 1px solid rgba(184, 146, 90, 0.45);
+    border-radius: 999px;
+    padding: 3px 10px;
   }
 
   /* ---------- Settings modal (device-local only) ---------- */
   .modal-overlay {
     position: fixed; inset: 0; z-index: 4000;
-    background: rgba(0,0,0,0.4);
+    background: rgba(10, 42, 77, 0.45);
+    backdrop-filter: blur(2px);
     display: flex; align-items: center; justify-content: center;
-    padding: 20px; box-sizing: border-box;
+    padding: 20px;
   }
   .modal-panel {
-    background: var(--card-bg); border: 1.5px solid var(--card-border); border-radius: 6px;
+    background: var(--surface);
+    border-radius: var(--radius-lg);
     width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto;
-    box-shadow: 0 12px 36px rgba(0,0,0,0.25);
+    box-shadow: var(--shadow-lg);
   }
   .modal-panel-header {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 16px; border-bottom: 1.5px solid var(--card-border);
+    padding: 16px 20px;
+    border-top: 4px solid var(--iau-blue);
+    border-bottom: 1px solid var(--border);
   }
-  .modal-panel-header h3 { margin: 0; font-size: 16px; }
+  .modal-panel-header h3 { margin: 0; font-size: 17px; font-weight: 700; }
   .modal-close-btn {
-    background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted);
-    width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+    background: none; border: none; border-radius: 8px;
+    font-size: 15px; cursor: pointer; color: var(--muted);
+    width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
   }
-  .modal-panel-body { padding: 16px; }
+  .modal-close-btn:hover { background: var(--surface-2); color: var(--text); }
+  .modal-panel-body { padding: 16px 20px 20px; }
   .settings-section-label {
-    font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
-    color: var(--text-muted); margin-bottom: 8px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase;
+    color: var(--gold-600); margin-bottom: 8px;
   }
-  .settings-empty, .settings-disabled-note { color: var(--text-muted); font-style: italic; font-size: 13px; }
+  .settings-empty, .settings-disabled-note { color: var(--muted); font-style: italic; font-size: 13px; }
   .settings-radio-row {
-    display: flex; align-items: center; gap: 10px;
-    padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
   }
-  .settings-radio-row:last-child { border-bottom: none; }
-  .settings-radio-row input[type="radio"] { width: 16px; height: 16px; flex-shrink: 0; }
+  .settings-radio-row:hover { border-color: var(--iau-blue-100); background: var(--surface-2); }
+  .settings-radio-row:has(input:checked) { border-color: var(--iau-blue); background: var(--iau-blue-50); }
+  .settings-radio-row input[type="radio"] { width: 17px; height: 17px; flex-shrink: 0; margin: 0; }
 
-  /* ---------- Page body ---------- */
+  /* ---------- Page body (dashboard) ---------- */
   #page-body {
     flex: 1;
     display: none; /* toggled to "flex" via JS once a lot is chosen */
     flex-direction: column;
     gap: 12px;
-    background-color: var(--page-bg);
-    background-image:
-      repeating-linear-gradient(115deg, rgba(0,0,0,0.025) 0px, rgba(0,0,0,0.025) 1px, transparent 1px, transparent 9px),
-      repeating-linear-gradient(25deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 1px, transparent 1px, transparent 11px);
     padding: 16px;
-    box-sizing: border-box;
     overflow: hidden;
+    background: var(--pattern-light) 0 0 / 64px 64px, var(--bg);
   }
 
   /* ---------- Shared card look ---------- */
   .card {
-    background: var(--card-bg);
-    border: 1.5px solid var(--card-border);
-    border-radius: 3px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
   }
-
   .card-title {
-    font-weight: 700;
-    font-size: 15px;
+    font-weight: 600;
+    font-size: 13px;
     text-align: center;
-    padding: 10px 0 8px;
-    border-bottom: 1.5px solid var(--card-border);
+    padding: 9px 0 8px;
+    border-bottom: 1px solid var(--border);
   }
 
-  /* ---------- Main grid card ---------- */
+  /* ---------- Main map card ---------- */
   #grid-card {
     flex: 1;
     position: relative;
@@ -215,84 +290,120 @@
     flex-direction: column;
     overflow: hidden;
     min-width: 0;
+    box-shadow: var(--shadow);
   }
 
   #dashboard {
     flex: 1;
     width: 100%;
     display: block;
-    background: #fbfcfb;
+    /* asphalt surface with a faint painted-grid texture */
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.07), transparent 65%),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 48px),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 48px),
+      linear-gradient(160deg, #2f3a4a 0%, #242d3a 100%);
     cursor: grab;
     touch-action: none; /* the map owns all touch gestures — stops the page/browser from also panning or pinch-zooming underneath our own pan/zoom handling */
     user-select: none;
     -webkit-user-select: none;
   }
-  #dashboard.panning {
-    cursor: grabbing;
-  }
+  #dashboard.panning { cursor: grabbing; }
 
+  /* ---------- Parking bays (top-down) ---------- */
   .spot-rect {
-    stroke-width: 2;
-    stroke: rgba(0,0,0,0.35);
+    stroke: rgba(255, 255, 255, 0.92);   /* painted bay lines */
+    stroke-width: 2.2;
     cursor: pointer;
-    transition: fill 0.3s ease, stroke 0.3s ease;
+    transition: fill 0.3s ease, stroke 0.3s ease, filter 0.15s ease;
   }
-  .spot-rect.mine {
-    stroke: var(--brand-blue);
-    stroke-width: 3;
-  }
-  .spot-label {
-    font-size: 10px;
-    fill: var(--text-primary);
-    pointer-events: none;
+  .spot-available .spot-rect:hover { filter: brightness(1.12) drop-shadow(0 0 6px rgba(111, 219, 165, 0.7)); }
+  .spot-rect.mine { stroke: var(--gold-300); stroke-width: 3.5; filter: drop-shadow(0 0 6px rgba(226, 196, 143, 0.8)); }
+  .spot-deco { pointer-events: none; }
+  .spot-sheen { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; }
+  .spot-occupied .spot-rect { fill-opacity: 0.9; }
+  .car-body { fill: rgba(17, 24, 36, 0.55); stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; }
+  .car-glass { fill: rgba(255, 255, 255, 0.28); }
+  .icon-ring { fill: none; stroke: #fff; stroke-width: 1.8; }
+  .icon-fill { fill: rgba(255, 255, 255, 0.16); }
+  .icon-stroke { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-p, .spot-label, .spot-tag {
+    font-family: var(--font);
+    fill: #fff;
     text-anchor: middle;
-    dominant-baseline: middle;
-    font-weight: 700;
+    dominant-baseline: central;
   }
+  .icon-p { font-size: 14px; font-weight: 700; }
+  .spot-label { font-size: 12px; font-weight: 700; }
+  .spot-tag { font-size: 7.5px; font-weight: 700; letter-spacing: 1px; }
 
-  /* ---------- Legend: in-flow strip below the map, entries evenly lined up ---------- */
+  /* ---------- Legend: in-flow strip below the map ---------- */
   #legend-card {
     flex-shrink: 0;
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-around;
-    padding: 10px 14px;
-    font-size: 12.5px;
+    justify-content: center;
+    gap: 10px 26px;
+    padding: 11px 16px;
+    font-size: 13px;
+    font-weight: 500;
   }
   .legend-row { display: flex; align-items: center; gap: 8px; margin: 0; }
+  .legend-count {
+    min-width: 24px; padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 700; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .legend-hint {
+    display: flex; align-items: center; gap: 6px;
+    padding-left: 18px; border-left: 1px solid var(--border);
+    color: var(--muted); font-size: 12.5px;
+  }
+  .legend-hint::before { content: ""; width: 7px; height: 7px; transform: rotate(45deg); background: var(--gold); }
+  @media (max-width: 760px) { .legend-hint { display: none; } }
   .legend-dot {
     width: 14px; height: 14px;
-    border-radius: 3px;
-    border: 1px solid rgba(0,0,0,0.3);
+    border-radius: 4px;
     flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
   }
 
-  /* ---------- Floating "connection lost" banner — overlays the map card only; hidden unless actually disconnected ---------- */
+  /* ---------- Floating "connection lost" banner — hidden unless actually disconnected ---------- */
   #status-banner {
     position: absolute;
     top: 16px; left: 50%;
     transform: translateX(-50%);
     z-index: 1000;
-    padding: 5px 16px;
-    font-size: 12px;
+    padding: 7px 16px;
+    font-size: 12.5px;
     font-weight: 600;
-    letter-spacing: 0.2px;
-    color: #a33;
-    border-color: #a33;
+    color: var(--danger-600);
+    background: var(--danger-50);
+    border: 1px solid rgba(200, 71, 63, 0.35);
+    border-radius: 999px;
+    box-shadow: var(--shadow);
     display: none;
   }
 
-  /* ---------- HUD mini-map (square, title flush on top like grid-card) ---------- */
+  /* ---------- HUD mini-map ---------- */
   #hud-minimap-card {
     position: absolute;
     bottom: 16px; right: 16px;
     z-index: 1000;
-    width: 140px;
+    width: 156px;
     overflow: hidden;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
   }
   #hud-minimap-card .card-title {
     font-size: 12px;
+    color: #fff;
+    background: var(--iau-blue);
+    border-bottom: none;
     padding: 7px 0 6px;
   }
   #hud-minimap-link {
@@ -305,7 +416,7 @@
     pointer-events: none; /* the <a> wrapper handles the tap, not the map */
   }
 
-  /* ---------- First-visit splash (logo only, once per browser session) ---------- */
+  /* ---------- First-visit splash (once per browser session) ---------- */
   #splash-screen {
     position: fixed;
     inset: 0;
@@ -314,8 +425,14 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 18px;
-    background: var(--page-bg);
+    gap: 16px;
+    color: #fff;
+    text-align: center;
+    padding: 24px;
+    background:
+      var(--pattern) 0 0 / 64px 64px,
+      radial-gradient(circle at 50% 35%, rgba(91, 155, 213, 0.35), transparent 60%),
+      linear-gradient(160deg, var(--iau-navy) 0%, var(--iau-blue-700) 55%, var(--iau-blue) 100%);
     transition: opacity 0.4s ease;
   }
   #splash-screen.hidden {
@@ -325,20 +442,345 @@
   #splash-logo {
     width: 128px;
     height: 128px;
-    border-radius: 0;
-    box-shadow: 0 8px 28px rgba(26, 92, 150, 0.28);
+    border-radius: 28px;
+    background: #fff;
+    object-fit: contain;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), 0 0 0 6px rgba(255, 255, 255, 0.12);
     animation: splash-pop 0.5s ease;
   }
   #splash-title {
     font-weight: 700;
-    font-size: 17px;
-    color: var(--brand-blue);
+    font-size: 28px;
     letter-spacing: 0.3px;
     animation: splash-pop 0.5s ease;
   }
+  #splash-title b { color: var(--gold-300); }
+  .splash-sub { font-size: 14px; color: rgba(255, 255, 255, 0.8); animation: splash-pop 0.6s ease; }
+  .splash-uni {
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.72);
+    animation: splash-pop 0.7s ease;
+  }
+  .splash-uni [lang="ar"] { display: block; font-size: 17px; font-weight: 600; color: #fff; margin-bottom: 2px; }
   @keyframes splash-pop {
-    from { transform: scale(0.85); opacity: 0; }
+    from { transform: scale(0.88); opacity: 0; }
     to { transform: scale(1); opacity: 1; }
+  }
+
+  /* ---------- Reservation flow: reserve sheet, active card, confirm dialog, toast ---------- */
+  .spot-rect.mine { animation: mine-pulse 1.8s ease-in-out infinite; }
+  @keyframes mine-pulse { 50% { stroke-opacity: 0.35; } }
+
+  .sheet-overlay {
+    position: fixed; inset: 0; z-index: 4500;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background: rgba(10, 42, 77, 0.5);
+    backdrop-filter: blur(3px);
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s;
+  }
+  .sheet-overlay.open { opacity: 1; visibility: visible; }
+  .sheet {
+    position: relative;
+    width: 100%; max-width: 410px;
+    background: var(--surface);
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    transform: translateY(18px) scale(0.98);
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .sheet-overlay.open .sheet { transform: none; }
+  .sheet-hero {
+    position: relative;
+    display: flex; align-items: center; gap: 16px;
+    padding: 22px 54px 20px 22px;
+    color: #fff;
+    background:
+      var(--pattern) 0 0 / 64px 64px,
+      radial-gradient(circle at 90% 0%, rgba(91, 155, 213, 0.4), transparent 60%),
+      linear-gradient(135deg, var(--iau-blue-700), var(--iau-blue));
+  }
+  .sheet-hero::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: linear-gradient(90deg, var(--gold-600), var(--gold-300), var(--gold-600));
+  }
+  .spot-badge {
+    width: 62px; height: 82px; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-radius: 12px;
+    background: var(--status-available);
+    border: 3px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  }
+  .spot-badge small { font-size: 9.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; opacity: 0.9; }
+  .spot-badge span { font-size: 30px; font-weight: 700; line-height: 1.05; }
+  .sheet-kicker {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    color: #9ff0c6;
+  }
+  .sheet-kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(159, 240, 198, 0.25); }
+  .sheet-title { margin: 3px 0 0; font-size: 21px; font-weight: 700; line-height: 1.2; }
+  .sheet-sub { margin-top: 3px; font-size: 13px; color: rgba(255, 255, 255, 0.8); overflow: hidden; text-overflow: ellipsis; }
+  .sheet-close {
+    position: absolute; top: 12px; right: 12px;
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: none; cursor: pointer;
+    background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 14px;
+  }
+  .sheet-close:hover { background: rgba(255, 255, 255, 0.26); }
+  .sheet-body { padding: 20px 22px 22px; }
+  .sheet-facts { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 14px; }
+  .sheet-facts li { display: flex; align-items: flex-start; gap: 12px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .sheet-facts li strong { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
+  .fact-icon {
+    width: 36px; height: 36px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px;
+    background: var(--iau-blue-50); color: var(--iau-blue);
+  }
+  .fact-icon svg { width: 18px; height: 18px; }
+  .sheet-error {
+    display: none;
+    margin: -4px 0 16px; padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px; line-height: 1.45;
+    color: var(--danger-600); background: var(--danger-50);
+    border: 1px solid rgba(200, 71, 63, 0.3);
+  }
+  .sheet-error.show { display: block; }
+  .sheet-actions { display: flex; gap: 10px; }
+  .sheet-actions .btn-primary { flex: 1; padding: 13px 16px; font-size: 15px; }
+  .sheet-actions .btn-secondary { padding: 13px 18px; }
+  .btn-primary.loading { pointer-events: none; opacity: 0.85; }
+  .btn-primary.loading::before {
+    content: ""; width: 15px; height: 15px; border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #fff;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Confirm dialog (release) */
+  .sheet.dialog { max-width: 360px; padding: 26px 22px 22px; text-align: center; }
+  .dialog-icon {
+    width: 56px; height: 56px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--danger-50); color: var(--danger);
+  }
+  .dialog-icon svg { width: 26px; height: 26px; }
+  .sheet.dialog h3 { margin: 14px 0 6px; font-size: 19px; font-weight: 700; }
+  .sheet.dialog p { margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .sheet.dialog .sheet-actions button { flex: 1; padding: 12px 14px; }
+
+  /* Active reservation card (floats over the map) */
+  #reservation-card {
+    position: absolute; top: 16px; left: 16px; z-index: 1000;
+    width: 310px; max-width: calc(100% - 32px);
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+  #reservation-card.show { display: block; animation: card-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes card-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+  #reservation-card::before {
+    content: ""; display: block; height: 4px;
+    background: linear-gradient(90deg, var(--status-pending), var(--gold-300));
+  }
+  .res-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px 12px; }
+  .res-ring { position: relative; width: 60px; height: 60px; flex-shrink: 0; }
+  .res-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .res-ring .track { stroke: var(--warning-50); }
+  .res-ring .bar { stroke: var(--status-pending); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.3s; }
+  .res-ring .num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; }
+  .res-info { flex: 1; min-width: 0; }
+  .res-label {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase;
+    color: #8a6100;
+  }
+  .res-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--status-pending); animation: dot-pulse 1.4s ease-in-out infinite; }
+  @keyframes dot-pulse { 50% { box-shadow: 0 0 0 5px rgba(224, 165, 38, 0); } 0%, 100% { box-shadow: 0 0 0 0 rgba(224, 165, 38, 0.5); } }
+  .res-title { margin-top: 1px; font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .res-timer { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .res-timer b { color: var(--text); font-weight: 700; }
+  #reservation-card.urgent .res-ring .bar { stroke: var(--danger); }
+  #reservation-card.urgent .res-timer b { color: var(--danger); }
+  .res-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 16px 14px; }
+  .res-actions .btn-secondary, .res-actions .btn-danger-outline { padding: 9px 10px; font-size: 13.5px; }
+  .btn-danger-outline {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: inherit; font-weight: 600; line-height: 1.2;
+    border-radius: 8px; cursor: pointer;
+    background: #fff; color: var(--danger);
+    border: 1px solid rgba(200, 71, 63, 0.4);
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn-danger-outline:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .res-actions svg { width: 15px; height: 15px; }
+  .res-foot {
+    padding: 9px 16px;
+    font-size: 12px; line-height: 1.45; color: var(--muted);
+    background: var(--surface-2); border-top: 1px solid var(--border);
+  }
+
+  /* Driver toast */
+  #driver-toast {
+    position: fixed; left: 50%; bottom: 92px; z-index: 6000;
+    display: flex; align-items: center; gap: 10px;
+    max-width: calc(100vw - 32px);
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: var(--iau-navy); color: #fff;
+    font-size: 14px; font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    opacity: 0; transform: translate(-50%, 16px);
+    transition: opacity 0.25s, transform 0.25s;
+    pointer-events: none;
+  }
+  #driver-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #driver-toast::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--gold-300); flex-shrink: 0; }
+  #driver-toast.success::before { background: #6fdba5; }
+  #driver-toast.error::before { background: #ff8a80; }
+
+  @media (max-width: 760px) {
+    .sheet-overlay { align-items: flex-end; padding: 0; }
+    .sheet:not(.dialog) { max-width: none; border-radius: 22px 22px 0 0; transform: translateY(100%); }
+    .sheet:not(.dialog) .sheet-body { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+    .sheet-overlay.open .sheet { transform: none; }
+    .sheet.dialog { margin: 0 16px 24px; }
+    #reservation-card { top: 10px; left: 10px; right: 10px; width: auto; max-width: none; }
+    #driver-toast { bottom: 16px; }
+  }
+
+  @media (max-width: 760px) {
+    #page-body { padding: 10px; gap: 10px; }
+    .picker-header h2 { font-size: 22px; }
+    .picker-hero { padding: 26px 16px 64px; }
+    #hud-minimap-card { width: 124px; bottom: 10px; right: 10px; }
+    #hud-minimap-link { height: 110px; }
+    #legend-card { gap: 6px 16px; font-size: 12px; }
+  }
+
+  /* ---------- Campus map & A11 building navigation (merged from the frontend redesign) ---------- */
+  [hidden] { display: none !important; }
+
+  #lot-picker-screen.has-campus .picker-hero-inner,
+  #lot-picker-screen.has-campus .picker-wrap { max-width: 1240px; }
+  .picker-wrap.has-campus {
+    display: grid;
+    grid-template-columns: minmax(270px, 360px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .picker-column { min-width: 0; }
+  .picker-section-title {
+    margin: 0 4px 10px;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .campus-panel { padding: 16px 18px; min-width: 0; box-shadow: var(--shadow); }
+  .campus-panel h3 { margin: 0; font-size: 18px; color: var(--iau-blue-700); }
+  #campus-map {
+    height: clamp(320px, 56vh, 620px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--iau-blue-50);
+  }
+  .academic-only-image { clip-path: inset(11% 30.5% 29% 2%); }
+
+  .map-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .map-button {
+    font: inherit; font-size: 13px; font-weight: 600;
+    background: var(--surface); color: var(--iau-blue);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .map-button:hover { background: var(--iau-blue-50); border-color: var(--iau-blue-100); }
+  .map-button.active { background: var(--iau-blue); border-color: var(--iau-blue); color: #fff; }
+  .map-button:focus-visible { outline: none; box-shadow: var(--ring); }
+  .driver-note { margin: 4px 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+  .availability-bar { height: 6px; margin-top: 8px; background: var(--border); border-radius: 6px; overflow: hidden; }
+  .availability-bar span { display: block; height: 100%; border-radius: 6px; }
+
+  .building-card {
+    display: block; width: 100%;
+    margin-bottom: 12px; padding: 18px;
+    text-align: left; font: inherit; color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .building-card:hover, .building-card:focus-visible { border-color: var(--iau-blue-100); box-shadow: var(--shadow); outline: none; }
+  .building-code {
+    display: inline-block; margin-bottom: 10px; padding: 6px 12px;
+    background: var(--iau-blue); color: #fff;
+    border-radius: var(--radius-sm); font-weight: 700;
+  }
+  .building-card strong { display: block; font-size: 16px; margin-bottom: 4px; color: var(--iau-blue-700); }
+  .building-avail { margin: 6px 0 2px; font-weight: 700; color: var(--status-available); }
+  .building-cta { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--iau-blue); }
+
+  .driver-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 10px 16px;
+  }
+  .driver-toolbar strong { color: var(--iau-blue-700); }
+  .driver-toolbar .map-buttons { margin: 0; }
+  #lot-directions {
+    display: inline-flex; align-items: center;
+    padding: 8px 14px; border-radius: var(--radius-sm);
+    background: var(--iau-blue); color: #fff;
+    font-size: 13px; font-weight: 600; text-decoration: none;
+  }
+  #lot-directions:hover { background: var(--iau-blue-700); }
+
+  #grid-card.has-context { flex-direction: row; }
+  #grid-card.has-context #dashboard { min-width: 0; }
+  #parking-context {
+    flex: 0 0 clamp(250px, 32%, 380px);
+    min-width: 0; min-height: 0;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 16px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    overflow: auto;
+  }
+  #parking-context h3 { margin: 0; font-size: 17px; color: var(--iau-blue-700); }
+  #parking-context svg { width: 100%; min-height: 160px; flex-shrink: 0; border-radius: var(--radius); background: var(--surface-2); }
+  #parking-context polygon { cursor: pointer; transition: fill-opacity 0.15s; }
+  #parking-context polygon:hover, #parking-context polygon:focus {
+    fill: var(--iau-sky); fill-opacity: 0.4; stroke: var(--iau-blue); outline: none;
+  }
+  .parking-navigation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .parking-navigation .map-button { min-width: 0; padding: 9px 2px; white-space: nowrap; font-size: 12px; }
+
+  @media (max-width: 900px) {
+    .picker-wrap.has-campus { grid-template-columns: 1fr; }
+    #campus-map { height: 340px; }
+  }
+  @media (max-width: 760px) {
+    #grid-card.has-context { flex-direction: column; }
+    #parking-context { flex: 0 0 auto; max-height: 42%; border-left: none; border-top: 1px solid var(--border); padding: 10px; }
+    #parking-context svg { min-height: 90px; }
   }
 </style>
 </head>
@@ -357,7 +799,12 @@
      first paint. -->
 <div id="splash-screen">
   <img id="splash-logo" src="/prototype/logo.png" alt="Smart Campus Parking">
-  <div id="splash-title">Smart Campus Parking</div>
+  <div id="splash-title">Uni<b>Park</b></div>
+  <div class="splash-sub">Smart Campus Parking</div>
+  <div class="splash-uni">
+    <span lang="ar">جامعة الإمام عبدالرحمن بن فيصل</span>
+    Imam Abdulrahman Bin Faisal University
+  </div>
 </div>
 <script>
   (function () {
@@ -374,6 +821,13 @@
 
 <div id="top-accent"></div>
 <header id="app-header">
+  <a class="brand" href="/prototype/index.html" title="UniPark home">
+    <img src="/prototype/logo.png" alt="">
+    <span class="brand-text">
+      <span class="brand-name">Uni<b>Park</b></span>
+      <span class="brand-sub">Imam Abdulrahman Bin Faisal University</span>
+    </span>
+  </a>
   <button id="back-btn" type="button">← Back</button>
   <span id="header-lot-name"></span>
   <button id="release-btn" type="button" style="display:none;">Release my spot</button>
@@ -381,14 +835,27 @@
 
 <!-- ==================== Screen 1: pick a lot ==================== -->
 <div id="lot-picker-screen">
-  <div class="picker-wrap">
-    <div class="picker-header">
-      <img src="/prototype/logo.png" alt="" class="picker-logo">
-      <h2>Choose a lot</h2>
-      <button type="button" id="settings-gear-btn" class="gear-btn" title="Settings" aria-label="Settings">⚙</button>
+  <div class="picker-hero">
+    <div class="picker-hero-inner">
+      <div class="picker-header">
+        <img src="/prototype/logo.png" alt="" class="picker-logo">
+        <div class="picker-titles">
+          <div class="picker-kicker">Smart Campus Parking</div>
+          <h2>Choose a lot</h2>
+        </div>
+        <button type="button" id="settings-gear-btn" class="gear-btn" title="Settings" aria-label="Settings">⚙</button>
+      </div>
+      <p class="picker-uni"><span lang="ar">جامعة الإمام عبدالرحمن بن فيصل</span>Imam Abdulrahman Bin Faisal University</p>
     </div>
-    <p id="geo-note">Finding your location…</p>
-    <input type="text" id="lot-search" placeholder="Search lots by name or ID…">
+  </div>
+  <div class="picker-wrap">
+    <div class="search-card">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" id="lot-search" placeholder="Search lots by name or ID…" aria-label="Search lots">
+      </div>
+      <p id="geo-note">Finding your location…</p>
+    </div>
     <div id="lot-list"></div>
     <div id="lot-list-empty">No lots yet.</div>
   </div>
@@ -419,15 +886,93 @@
         <div id="hud-minimap"></div>
       </a>
     </div>
+
+    <!-- Active reservation: shown while this device holds a spot in the open lot -->
+    <div id="reservation-card" role="status" aria-live="polite">
+      <div class="res-head">
+        <div class="res-ring">
+          <svg viewBox="0 0 60 60" aria-hidden="true">
+            <circle class="track" cx="30" cy="30" r="26" fill="none" stroke-width="5"/>
+            <circle class="bar" id="res-ring-bar" cx="30" cy="30" r="26" fill="none" stroke-width="5" stroke-dasharray="163.36" stroke-dashoffset="0"/>
+          </svg>
+          <span class="num" id="res-spot-num">–</span>
+        </div>
+        <div class="res-info">
+          <div class="res-label">Reserved for you</div>
+          <div class="res-title" id="res-title">Spot –</div>
+          <div class="res-timer" id="res-timer">Held for <b>5:00</b></div>
+        </div>
+      </div>
+      <div class="res-actions">
+        <a class="btn-secondary" id="res-directions" href="#" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>
+          Directions
+        </a>
+        <button type="button" class="btn-danger-outline" id="res-release-btn">Release</button>
+      </div>
+      <div class="res-foot">Park in the spot — the sensor confirms your arrival automatically.</div>
+    </div>
   </div>
 
   <div id="legend-card" class="card">
-    <div class="legend-row"><span class="legend-dot" style="background:var(--status-available)"></span>Available</div>
-    <div class="legend-row"><span class="legend-dot" style="background:var(--status-pending)"></span>Pending arrival</div>
-    <div class="legend-row"><span class="legend-dot" style="background:var(--status-occupied)"></span>Occupied</div>
+    <div class="legend-row"><span class="legend-dot" style="background:var(--status-available)"></span>Available <b class="legend-count" id="count-AVAILABLE">0</b></div>
+    <div class="legend-row"><span class="legend-dot" style="background:var(--status-pending)"></span>Held <b class="legend-count" id="count-PENDING_ARRIVAL">0</b></div>
+    <div class="legend-row"><span class="legend-dot" style="background:var(--status-occupied)"></span>Occupied <b class="legend-count" id="count-OCCUPIED">0</b></div>
+    <div class="legend-hint">Tap a green spot to reserve it</div>
   </div>
 
 </div>
+
+<!-- Reserve sheet: opened by tapping an available spot -->
+<div id="reserve-overlay" class="sheet-overlay" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="reserve-title">
+    <div class="sheet-hero">
+      <div class="spot-badge"><small>Spot</small><span id="reserve-spot-num">–</span></div>
+      <div style="min-width:0;">
+        <div class="sheet-kicker">Available now</div>
+        <h3 class="sheet-title" id="reserve-title">Reserve this spot?</h3>
+        <div class="sheet-sub" id="reserve-lot-name"></div>
+      </div>
+      <button type="button" class="sheet-close" id="reserve-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="sheet-body">
+      <ul class="sheet-facts">
+        <li>
+          <span class="fact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <span><strong>Held for 5 minutes</strong>Nobody else can take it while you drive over.</span>
+        </li>
+        <li>
+          <span class="fact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.1a6 6 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path d="M1.5 9a16 16 0 0 1 21 0"/></svg></span>
+          <span><strong>Arrival is automatic</strong>The bay sensor confirms when you park — no check-in needed.</span>
+        </li>
+        <li>
+          <span class="fact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+          <span><strong>Anonymous</strong>No account or personal data — linked to this device only.</span>
+        </li>
+      </ul>
+      <div class="sheet-error" id="reserve-error" role="alert"></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-secondary" id="reserve-cancel-btn">Cancel</button>
+        <button type="button" class="btn-primary" id="reserve-confirm-btn">Reserve spot</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Release confirmation (replaces the browser's confirm()) -->
+<div id="confirm-overlay" class="sheet-overlay" aria-hidden="true">
+  <div class="sheet dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="dialog-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></div>
+    <h3 id="confirm-title">Release spot?</h3>
+    <p id="confirm-text"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn-secondary" id="confirm-cancel-btn">Keep it</button>
+      <button type="button" class="btn-danger" id="confirm-ok-btn">Release</button>
+    </div>
+  </div>
+</div>
+
+<div id="driver-toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
@@ -444,12 +989,12 @@
   // Empty space left beyond the outermost spot's own (rotated) edge on
   // each side — the map's "border". Measured from the spot's actual edge,
   // not its center, so it stays a true 10px gap regardless of rotation.
-  const MAP_BORDER_PADDING = 10;
+  const MAP_BORDER_PADDING = 28;
 
   const STATUS_COLORS = {
-    AVAILABLE: "#4a9b6e",
-    PENDING_ARRIVAL: "#d4a017",
-    OCCUPIED: "#b0413e"
+    AVAILABLE: "#2e9e6a",
+    PENDING_ARRIVAL: "#e0a526",
+    OCCUPIED: "#c8473f"
   };
 
   // ================== Device identity (no login, no PII) ==================
@@ -595,11 +1140,11 @@
   // ================== Occupancy status color ==================
   // green: <50% occupied, yellow: 50-99%, red: 100% (or a full lot with 0 total spots is trivially "green" — nothing to occupy)
   function occupancyColor(available, total) {
-    if (total === 0) return "#4a9b6e";
+    if (total === 0) return "#2e9e6a";
     const occ = 1 - available / total;
-    if (occ >= 1) return "#b0413e";
-    if (occ < 0.5) return "#4a9b6e";
-    return "#d4a017";
+    if (occ >= 1) return "#c8473f";
+    if (occ < 0.5) return "#2e9e6a";
+    return "#e0a526";
   }
 
   // ================== Screen 1: lot picker ==================
@@ -627,7 +1172,8 @@
         const total = lotSpots.length;
         const available = lotSpots.filter((s) => s.status === "AVAILABLE").length;
         const hasMine = lotSpots.some((s) => s.mine);
-        const distanceKm = userPosition
+        // Simulation lots have placeholder entrances, so a distance to them would mislead.
+        const distanceKm = userPosition && !isSimulationLot(l)
           ? haversineKm(userPosition.lat, userPosition.lng, l.entranceLat, l.entranceLng)
           : null;
         lotStats[l.lotId] = { total, available, hasMine, distanceKm };
@@ -736,17 +1282,167 @@
   // movement during a tap, which suppresses the browser's synthetic click
   // and made releasing your own spot unreliable there. A normal button
   // outside the SVG isn't entangled with that touch handling at all.
+  // The header button is superseded by the floating reservation card
+  // (renderReservationCard), which carries its own Release button — still a
+  // plain button outside the SVG, so the mobile-tap reasoning above holds.
   function updateReleaseButton() {
-    const btn = document.getElementById("release-btn");
-    if (myReservedSpotNum !== null) {
-      btn.textContent = `Release spot ${myReservedSpotNum}`;
-      btn.style.display = "inline-block";
-    } else {
-      btn.style.display = "none";
-    }
+    document.getElementById("release-btn").style.display = "none";
+    renderReservationCard();
   }
 
   document.getElementById("release-btn").addEventListener("click", () => {
+    if (myReservedSpotNum !== null) releaseSpot(myReservedSpotNum);
+  });
+
+  // ================== Reservation UI (sheet, card, dialog, toast) ==================
+  const HOLD_MS = 5 * 60 * 1000;           // matches ParkingService.HOLD_DURATION_MINUTES
+  const RING_CIRCUMFERENCE = 163.36;       // 2πr for the r=26 countdown ring
+  let reservationTimer = null;
+  let fallbackHoldExpiry = null;           // used only if the server response lacks holdExpiresAt
+  let pendingReserveSpotNum = null;
+
+  function lotLabel() {
+    if (!lot) return "";
+    return lot.name ? (showLotIdEnabled ? `${lot.lotId} — ${lot.name}` : lot.name) : lot.lotId;
+  }
+
+  function directionsUrl() {
+    return lot ? `https://www.google.com/maps/dir/?api=1&destination=${lot.entranceLat},${lot.entranceLng}` : "#";
+  }
+
+  function parseInstant(v) {
+    if (v == null) return null;
+    if (typeof v === "number") return v < 1e12 ? v * 1000 : v; // epoch seconds or millis
+    const t = Date.parse(v);
+    return isNaN(t) ? null : t;
+  }
+
+  let toastTimer = null;
+  function showDriverToast(message, kind) {
+    const t = document.getElementById("driver-toast");
+    t.textContent = message;
+    t.className = "show" + (kind ? " " + kind : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = kind || ""; }, 3200);
+  }
+
+  function setOverlay(id, open) {
+    const el = document.getElementById(id);
+    el.classList.toggle("open", open);
+    el.setAttribute("aria-hidden", open ? "false" : "true");
+  }
+
+  // ---- Reserve sheet ----
+  function openReserveSheet(spotNum) {
+    pendingReserveSpotNum = spotNum;
+    document.getElementById("reserve-spot-num").textContent = spotNum;
+    document.getElementById("reserve-lot-name").textContent = lotLabel();
+    const err = document.getElementById("reserve-error");
+    err.className = "sheet-error";
+    err.textContent = "";
+    const btn = document.getElementById("reserve-confirm-btn");
+    btn.classList.remove("loading");
+    btn.textContent = "Reserve spot";
+    setOverlay("reserve-overlay", true);
+    setTimeout(() => btn.focus(), 50);
+  }
+
+  function closeReserveSheet() {
+    pendingReserveSpotNum = null;
+    setOverlay("reserve-overlay", false);
+  }
+
+  async function confirmReserve() {
+    if (pendingReserveSpotNum === null) return;
+    const spotNum = pendingReserveSpotNum;
+    const btn = document.getElementById("reserve-confirm-btn");
+    btn.classList.add("loading");
+    btn.textContent = "Reserving…";
+    const result = await claimSpot(spotNum);
+    if (result.ok) {
+      closeReserveSheet();
+      showDriverToast(`Spot ${spotNum} is yours for 5 minutes`, "success");
+    } else {
+      btn.classList.remove("loading");
+      btn.textContent = "Try again";
+      const err = document.getElementById("reserve-error");
+      err.textContent = result.message;
+      err.className = "sheet-error show";
+    }
+  }
+
+  document.getElementById("reserve-confirm-btn").addEventListener("click", confirmReserve);
+  document.getElementById("reserve-cancel-btn").addEventListener("click", closeReserveSheet);
+  document.getElementById("reserve-close-btn").addEventListener("click", closeReserveSheet);
+  document.getElementById("reserve-overlay").addEventListener("click", (e) => {
+    if (e.target.id === "reserve-overlay") closeReserveSheet();
+  });
+
+  // ---- Release confirmation dialog (resolves true/false like confirm()) ----
+  let confirmResolver = null;
+  function confirmRelease(spotNum) {
+    document.getElementById("confirm-title").textContent = `Release spot ${spotNum}?`;
+    document.getElementById("confirm-text").textContent =
+      "The spot goes back to other drivers straight away. You can reserve another one afterwards.";
+    setOverlay("confirm-overlay", true);
+    setTimeout(() => document.getElementById("confirm-cancel-btn").focus(), 50);
+    return new Promise((resolve) => { confirmResolver = resolve; });
+  }
+  function settleConfirm(value) {
+    setOverlay("confirm-overlay", false);
+    if (confirmResolver) { const r = confirmResolver; confirmResolver = null; r(value); }
+  }
+  document.getElementById("confirm-ok-btn").addEventListener("click", () => settleConfirm(true));
+  document.getElementById("confirm-cancel-btn").addEventListener("click", () => settleConfirm(false));
+  document.getElementById("confirm-overlay").addEventListener("click", (e) => {
+    if (e.target.id === "confirm-overlay") settleConfirm(false);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (document.getElementById("confirm-overlay").classList.contains("open")) settleConfirm(false);
+    else if (document.getElementById("reserve-overlay").classList.contains("open")) closeReserveSheet();
+  });
+
+  // ---- Active reservation card with countdown ----
+  function renderReservationCard() {
+    const card = document.getElementById("reservation-card");
+    if (myReservedSpotNum === null || !lot) {
+      card.classList.remove("show", "urgent");
+      clearInterval(reservationTimer);
+      reservationTimer = null;
+      fallbackHoldExpiry = null;
+      return;
+    }
+    document.getElementById("res-directions").href = directionsUrl();
+    if (!card.classList.contains("show")) card.classList.add("show");
+    tickReservation();
+    if (!reservationTimer) reservationTimer = setInterval(tickReservation, 1000);
+  }
+
+  function tickReservation() {
+    if (myReservedSpotNum === null) return;
+    const spot = spotsByNum[myReservedSpotNum];
+    let expiry = parseInstant(spot && spot.holdExpiresAt);
+    if (expiry == null) {
+      if (fallbackHoldExpiry == null) fallbackHoldExpiry = Date.now() + HOLD_MS;
+      expiry = fallbackHoldExpiry;
+    }
+    const remaining = Math.max(0, expiry - Date.now());
+    const m = Math.floor(remaining / 60000);
+    const s = Math.floor((remaining % 60000) / 1000);
+
+    document.getElementById("res-spot-num").textContent = myReservedSpotNum;
+    document.getElementById("res-title").textContent = `Spot ${myReservedSpotNum}${lot && lot.name ? " · " + lot.name : ""}`;
+    document.getElementById("res-timer").innerHTML = remaining > 0
+      ? `Held for <b>${m}:${String(s).padStart(2, "0")}</b>`
+      : `<b>Expiring…</b>`;
+    const fraction = Math.min(1, remaining / HOLD_MS);
+    document.getElementById("res-ring-bar").setAttribute("stroke-dashoffset", (RING_CIRCUMFERENCE * (1 - fraction)).toFixed(2));
+    document.getElementById("reservation-card").classList.toggle("urgent", remaining <= 60000);
+  }
+
+  document.getElementById("res-release-btn").addEventListener("click", () => {
     if (myReservedSpotNum !== null) releaseSpot(myReservedSpotNum);
   });
 
@@ -803,30 +1499,66 @@
   function renderDashboard() {
     svg.innerHTML = "";
 
+    const counts = { AVAILABLE: 0, PENDING_ARRIVAL: 0, OCCUPIED: 0 };
+
+    // Each bay is drawn top-down like a real car park: a status-coloured
+    // bay with white painted edges, the spot number at the entry end, and a
+    // status icon (P sign / clock / parked car) so status never relies on
+    // colour alone. Only the bay rect is clickable; decorations ignore pointer events.
+    const el = (tag, attrs, parent) => {
+      const n = document.createElementNS(NS, tag);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      parent.appendChild(n);
+      return n;
+    };
+
     Object.values(spotsByNum).forEach(spot => {
       const rotation = spot.rotation || 0;
+      const isMine = spot.spotNum === myReservedSpotNum;
+      if (counts[spot.status] !== undefined) counts[spot.status]++;
+      const cx = spot.x, cy = spot.y;
+      const x0 = cx - SPOT_W / 2, y0 = cy - SPOT_H / 2;
 
-      const rect = document.createElementNS(NS, "rect");
-      rect.setAttribute("x", spot.x - SPOT_W / 2);
-      rect.setAttribute("y", spot.y - SPOT_H / 2);
-      rect.setAttribute("width", SPOT_W);
-      rect.setAttribute("height", SPOT_H);
-      rect.setAttribute("rx", 4);
-      rect.setAttribute("transform", `rotate(${rotation} ${spot.x} ${spot.y})`);
-      rect.setAttribute("fill", STATUS_COLORS[spot.status] || "#888");
-      rect.setAttribute("class", "spot-rect" + (spot.spotNum === myReservedSpotNum ? " mine" : ""));
-      rect.setAttribute("data-spot-num", spot.spotNum);
+      const g = el("g", {
+        transform: `rotate(${rotation} ${cx} ${cy})`,
+        class: `spot spot-${(spot.status || "").toLowerCase()}${isMine ? " is-mine" : ""}`
+      }, svg);
+
+      const rect = el("rect", {
+        x: x0, y: y0, width: SPOT_W, height: SPOT_H, rx: 5,
+        fill: STATUS_COLORS[spot.status] || "#888",
+        class: "spot-rect" + (isMine ? " mine" : ""),
+        "data-spot-num": spot.spotNum
+      }, g);
       rect.addEventListener("click", () => onSpotClicked(spot.spotNum));
-      svg.appendChild(rect);
 
-      const label = document.createElementNS(NS, "text");
-      label.setAttribute("x", spot.x);
-      label.setAttribute("y", spot.y);
-      label.setAttribute("transform", `rotate(${rotation} ${spot.x} ${spot.y})`);
-      label.setAttribute("class", "spot-label");
+      // inner sheen for depth
+      el("rect", { x: x0 + 3, y: y0 + 3, width: SPOT_W - 6, height: SPOT_H - 6, rx: 3, class: "spot-deco spot-sheen" }, g);
+
+      const iconY = cy + 8;
+      if (spot.status === "OCCUPIED") {
+        el("rect", { x: cx - 15, y: iconY - 27, width: 30, height: 54, rx: 9, class: "spot-deco car-body" }, g);
+        el("rect", { x: cx - 11, y: iconY - 17, width: 22, height: 11, rx: 3, class: "spot-deco car-glass" }, g);
+        el("rect", { x: cx - 11, y: iconY + 13, width: 22, height: 7, rx: 2, class: "spot-deco car-glass" }, g);
+      } else if (spot.status === "PENDING_ARRIVAL") {
+        el("circle", { cx, cy: iconY, r: 11, class: "spot-deco icon-ring" }, g);
+        el("path", { d: `M${cx} ${iconY - 6}V${iconY}l4.5 3`, class: "spot-deco icon-stroke" }, g);
+        const tag = el("text", { x: cx, y: y0 + SPOT_H - 9, class: "spot-deco spot-tag" }, g);
+        tag.textContent = isMine ? "YOU" : "HELD";
+      } else {
+        el("circle", { cx, cy: iconY, r: 12, class: "spot-deco icon-ring icon-fill" }, g);
+        const p = el("text", { x: cx, y: iconY + 0.5, class: "spot-deco icon-p" }, g);
+        p.textContent = "P";
+      }
+
+      const label = el("text", { x: cx, y: y0 + 14, class: "spot-deco spot-label" }, g);
       label.textContent = spot.spotNum;
-      svg.appendChild(label);
     });
+
+    for (const status in counts) {
+      const c = document.getElementById(`count-${status}`);
+      if (c) c.textContent = counts[status];
+    }
 
     // Re-apply whatever viewBox the user currently has (their pan
     // position), rather than recomputing it — a live spot update
@@ -897,18 +1629,23 @@
   // than a large fixed ratio — enough to read as "zoomed in" without
   // cropping an actual spot on a small lot that has barely any bounds to
   // spare.
-  const DEFAULT_ZOOM_RATIO = 0.8;
+  //
+  // Revised: the driver now lands on the WHOLE lot, never cropped, and a
+  // small lot is no longer blown up to fill a large screen — the view is
+  // capped at MAX_PX_PER_UNIT screen pixels per world unit (a 50-unit-wide
+  // spot is at most 80px wide), padding the extra space as asphalt around
+  // the lot. On a phone the lot simply fits the width as before.
+  const MAX_PX_PER_UNIT = 2.2;
 
   function resetViewToFullBounds() {
     const b = computeBounds();
-    baseViewBox = { x: b.minX, y: b.minY, w: b.maxX - b.minX, h: b.maxY - b.minY };
-
-    const w = baseViewBox.w * DEFAULT_ZOOM_RATIO;
-    const h = baseViewBox.h * DEFAULT_ZOOM_RATIO;
-    const cx = baseViewBox.x + baseViewBox.w / 2;
-    const cy = baseViewBox.y + baseViewBox.h / 2;
-    currentViewBox = { x: cx - w / 2, y: cy - h / 2, w, h };
-
+    const w = b.maxX - b.minX;
+    const h = b.maxY - b.minY;
+    const rect = svg.getBoundingClientRect();
+    const W = rect.width ? Math.max(w, rect.width / MAX_PX_PER_UNIT) : w;
+    const H = rect.height ? Math.max(h, rect.height / MAX_PX_PER_UNIT) : h;
+    baseViewBox = { x: b.minX - (W - w) / 2, y: b.minY - (H - h) / 2, w: W, h: H };
+    currentViewBox = { ...baseViewBox };
     setViewBox(currentViewBox);
   }
 
@@ -1086,9 +1823,13 @@
     if (!spot) return;
 
     if (spot.status === "AVAILABLE") {
-      claimSpot(spotNum);
+      openReserveSheet(spotNum); // confirm first; the sheet calls claimSpot()
     } else if (spotNum === myReservedSpotNum && spot.status === "PENDING_ARRIVAL") {
       releaseSpot(spotNum);
+    } else if (spot.status === "OCCUPIED") {
+      showDriverToast(`Spot ${spotNum} is occupied`);
+    } else {
+      showDriverToast(`Spot ${spotNum} is held by another driver`);
     }
   }
 
@@ -1116,8 +1857,7 @@
         const text = await res.text();
         let msg = text;
         try { msg = JSON.parse(text).message || text; } catch {}
-        alert(`Could not claim spot: ${msg}`);
-        return;
+        return { ok: false, message: msg || `Could not reserve spot ${spotNum}.` };
       }
 
       const updated = await res.json();
@@ -1127,13 +1867,15 @@
       renderDashboard();
       // No local mutation needed beyond this — the backend also broadcasts
       // the PENDING_ARRIVAL update over /topic/spots for any other viewers.
+      return { ok: true };
     } catch (err) {
       console.error("Failed to claim intent:", err);
+      return { ok: false, message: "Couldn't reach the server. Check your connection and try again." };
     }
   }
 
   async function releaseSpot(spotNum) {
-    if (!confirm(`Release your reservation on spot ${spotNum}?`)) return;
+    if (!(await confirmRelease(spotNum))) return;
 
     try {
       const intentUrl = `${API_BASE}/api/spots/${lot.lotId}/${spotNum}/intent`;
@@ -1154,7 +1896,7 @@
         const text = await res.text();
         let msg = text;
         try { msg = JSON.parse(text).message || text; } catch {}
-        alert(`Could not release spot: ${msg}`);
+        showDriverToast(`Could not release spot: ${msg}`, "error");
         return;
       }
 
@@ -1165,8 +1907,10 @@
         updateReleaseButton();
       }
       renderDashboard();
+      showDriverToast(`Spot ${spotNum} released`);
     } catch (err) {
       console.error("Failed to release intent:", err);
+      showDriverToast("Couldn't reach the server to release the spot.", "error");
     }
   }
 
@@ -1204,6 +1948,11 @@
         // If our reserved spot just resolved (arrived -> OCCUPIED, or
         // expired/rogue-parked -> AVAILABLE), stop treating it as "mine".
         if (update.spotNum === myReservedSpotNum && update.status !== "PENDING_ARRIVAL") {
+          if (update.status === "OCCUPIED") {
+            showDriverToast(`Arrival confirmed at spot ${update.spotNum} — welcome!`, "success");
+          } else {
+            showDriverToast(`Your hold on spot ${update.spotNum} has ended`, "error");
+          }
           myReservedSpotNum = null;
           updateReleaseButton();
         }
@@ -1296,7 +2045,7 @@
 
     miniMapMarker = L.circleMarker([lot.entranceLat, lot.entranceLng], {
       radius: 8,
-      fillColor: "#1a5c96",
+      fillColor: "#17528f",
       color: "#fff",
       weight: 2,
       fillOpacity: 1
@@ -1321,6 +2070,535 @@
   }
   document.getElementById("splash-screen")?.addEventListener("click", dismissSplash);
   setTimeout(dismissSplash, 1300);
+
+  // ================== Campus map & A11 building navigation ==================
+  // Merged from the frontend redesign. It layers on top of the functions
+  // above (renderLotList, renderDashboard, …) by wrapping them, so the core
+  // picker/dashboard code stays as it was.
+  //
+  // Coordinates are pixels on east-campus-map.webp (1600 x 914). Leaflet's
+  // CRS.Simple has y pointing up, so image (x, y) maps to [914 - y, x].
+  const CAMPUS_IMAGE = "/prototype/east-campus-map.webp";
+  const CAMPUS_IMAGE_W = 1600;
+  const CAMPUS_IMAGE_H = 914;
+  const toCampusLatLng = ([x, y]) => [CAMPUS_IMAGE_H - y, x];
+
+  const A11_AREAS = [
+    { id: "PF-09", side: "West parking",       box: [540, 446, 560, 520],
+      points: [[540, 446], [552, 446], [552, 454], [560, 461], [560, 520], [540, 520]] },
+    { id: "PF-10", side: "North-west parking", box: [549, 429, 596, 440],
+      points: [[549, 429], [596, 429], [596, 440], [549, 440]] },
+    { id: "PF-11", side: "North-east parking", box: [618, 429, 661, 440],
+      points: [[618, 429], [661, 429], [661, 440], [618, 440]] },
+    { id: "PF-12", side: "East parking",       box: [654, 449, 673, 520],
+      points: [[657, 460], [668, 449], [673, 449], [673, 520], [654, 520], [654, 465]] }
+  ];
+  const A11_IDS = A11_AREAS.map((a) => a.id);
+  const a11Area = (id) => A11_AREAS.find((a) => a.id === id);
+  const A11_BUILDING_OUTLINE = [[565, 447], [650, 447], [650, 517], [565, 517]];
+  // Hidden from drivers, as in the redesign (the old single demo lot).
+  const HIDDEN_LOT_IDS = ["LOT-EAST"];
+
+  const CAMPUS_FULL_BOUNDS = [[0, 0], [CAMPUS_IMAGE_H, CAMPUS_IMAGE_W]];
+  const CAMPUS_ACADEMIC_BOUNDS = [[265, 32], [813, 1112]];
+  const CAMPUS_A11_BOUNDS = [[CAMPUS_IMAGE_H - 535, 525], [CAMPUS_IMAGE_H - 415, 686]];
+
+  function isSimulationLot(item) {
+    return !!item && (item.lotId === "LOT-EAST" || /simulation/i.test(item.name || ""));
+  }
+  function isA11Lot(item) {
+    return !!item && A11_IDS.includes(item.lotId);
+  }
+
+  let buildingMode = false;     // false: "Buildings" overview; true: A11's parking areas
+  let campusMap = null;
+  let campusBuildingLayer = null;
+  const campusAreaLayers = new Map();
+
+  // ---- Picker layout: list on the left, campus map on the right ----
+  (function buildPickerLayout() {
+    const screen = document.getElementById("lot-picker-screen");
+    const wrap = screen.querySelector(".picker-wrap");
+    screen.classList.add("has-campus");
+    wrap.classList.add("has-campus");
+
+    const column = document.createElement("section");
+    column.className = "picker-column";
+    while (wrap.firstChild) column.appendChild(wrap.firstChild);
+    wrap.appendChild(column);
+
+    const listTitle = document.createElement("h3");
+    listTitle.className = "picker-section-title";
+    listTitle.id = "picker-list-title";
+    document.getElementById("lot-list").before(listTitle);
+
+    const buildingCard = document.createElement("button");
+    buildingCard.type = "button";
+    buildingCard.className = "building-card";
+    buildingCard.id = "a11-building-card";
+    buildingCard.hidden = true;
+    buildingCard.addEventListener("click", () => setBuildingMode(true));
+    document.getElementById("lot-list").before(buildingCard);
+
+    wrap.insertAdjacentHTML("beforeend", `
+      <section class="campus-panel card" id="campus-panel">
+        <h3 id="campus-title">East Campus</h3>
+        <p class="driver-note">Building A11 · College parking</p>
+        <div class="map-buttons">
+          <button type="button" class="map-button" id="campus-view-a11">View A11</button>
+          <button type="button" class="map-button" id="campus-overview">Campus overview</button>
+          <button type="button" class="map-button" id="campus-reset">Reset view</button>
+        </div>
+        <div id="campus-map"></div>
+        <div class="map-buttons" id="campus-area-buttons" hidden></div>
+        <p class="driver-note" id="campus-message" role="status"></p>
+        <p class="driver-note">Scroll to zoom, drag to move. Select a highlighted parking area.</p>
+        <p class="driver-note">Map source: Imam Abdulrahman Bin Faisal University. Parking boundaries and capacities require verification.</p>
+      </section>
+    `);
+
+    document.getElementById("campus-view-a11").addEventListener("click", () => setBuildingMode(true));
+    document.getElementById("campus-overview").addEventListener("click", () => setBuildingMode(false));
+    document.getElementById("campus-reset").addEventListener("click", fitCampusMap);
+  })();
+
+  function openLotById(id) {
+    const picked = allLots.find((l) => l.lotId === id);
+    if (picked) {
+      openDashboardForLot(picked);
+    } else {
+      document.getElementById("campus-message").textContent = `${id} is not registered yet.`;
+    }
+  }
+
+  // ---- Leaflet campus map ----
+  function initCampusMap() {
+    if (typeof L === "undefined") {
+      document.getElementById("campus-message").textContent = "Map library unavailable.";
+      return;
+    }
+    campusMap = L.map("campus-map", {
+      crs: L.CRS.Simple,
+      minZoom: -4,
+      maxZoom: 3,
+      zoomSnap: 0.25,
+      zoomDelta: 0.5,
+      maxBounds: CAMPUS_ACADEMIC_BOUNDS,
+      maxBoundsViscosity: 1,
+      attributionControl: false
+    });
+
+    // academic-only-image crops the picture to the academic campus (see CSS).
+    L.imageOverlay(CAMPUS_IMAGE, CAMPUS_FULL_BOUNDS, { className: "academic-only-image" })
+      .on("error", () => {
+        document.getElementById("campus-message").textContent = "Campus image could not be loaded.";
+      })
+      .addTo(campusMap);
+
+    campusBuildingLayer = L.polygon(A11_BUILDING_OUTLINE.map(toCampusLatLng), {
+      color: "#17528f", weight: 2, fillColor: "#17528f", fillOpacity: 0.12
+    })
+      .bindTooltip("A11 · College of Computer Science and IT", { sticky: true })
+      .on("click", () => setBuildingMode(true));
+
+    const areaButtons = document.getElementById("campus-area-buttons");
+    for (const area of A11_AREAS) {
+      const polygon = L.polygon(area.points.map(toCampusLatLng), {
+        color: "#17528f", fillColor: "#5d6b7b", weight: 2, fillOpacity: 0.15
+      })
+        .bindTooltip(area.id)
+        .on("click", () => openLotById(area.id));
+      campusAreaLayers.set(area.id, polygon);
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "map-button";
+      button.textContent = area.id;
+      button.addEventListener("click", () => openLotById(area.id));
+      areaButtons.appendChild(button);
+    }
+
+    campusMap.fitBounds(CAMPUS_ACADEMIC_BOUNDS, { padding: [12, 12] });
+  }
+
+  function fitCampusMap() {
+    campusMap?.fitBounds(buildingMode ? CAMPUS_A11_BOUNDS : CAMPUS_ACADEMIC_BOUNDS, { padding: [12, 12] });
+  }
+
+  function setBuildingMode(enabled) {
+    buildingMode = enabled;
+    searchQuery = "";
+    document.getElementById("lot-search").value = "";
+
+    document.querySelector(".picker-header h2").textContent = enabled ? "Parking around A11" : "Choose your destination";
+    document.getElementById("picker-list-title").textContent = enabled ? "A11 parking areas" : "Buildings";
+    document.getElementById("campus-title").textContent = enabled ? "Building A11" : "East Campus";
+    document.getElementById("lot-search").placeholder = enabled ? "Search parking areas…" : "Search buildings and lots…";
+    document.getElementById("campus-area-buttons").hidden = !enabled;
+    document.getElementById("campus-message").textContent = "";
+
+    if (campusMap) {
+      for (const layer of campusAreaLayers.values()) {
+        if (enabled) layer.addTo(campusMap); else layer.remove();
+      }
+      if (enabled) campusBuildingLayer.remove(); else campusBuildingLayer.addTo(campusMap);
+      requestAnimationFrame(() => {
+        campusMap.invalidateSize();
+        fitCampusMap();
+      });
+    }
+    renderLotList();
+  }
+
+  // ---- Lot list: A11 card, grouping, availability bars ----
+  const baseRenderLotList = renderLotList;
+  renderLotList = function () {
+    baseRenderLotList();
+
+    const listEl = document.getElementById("lot-list");
+    listEl.querySelectorAll(".lot-card").forEach((card) => {
+      const id = card.dataset.lotId;
+      const stats = lotStats[id];
+      if (stats) {
+        const bar = document.createElement("div");
+        bar.className = "availability-bar";
+        const fill = document.createElement("span");
+        fill.style.width = (stats.total ? (stats.available / stats.total) * 100 : 0) + "%";
+        fill.style.background = occupancyColor(stats.available, stats.total);
+        bar.appendChild(fill);
+        card.querySelector(".lot-card-main").appendChild(bar);
+      }
+
+      const area = a11Area(id);
+      card.hidden = area ? !buildingMode : (buildingMode || HIDDEN_LOT_IDS.includes(id));
+      if (area) {
+        card.querySelector(".lot-card-id").textContent = showLotIdEnabled ? `${id} · ${area.side}` : area.side;
+      }
+    });
+
+    // The A11 card sums its registered parking areas.
+    const registered = allLots.filter(isA11Lot);
+    let total = 0, available = 0;
+    registered.forEach((l) => {
+      total += lotStats[l.lotId]?.total || 0;
+      available += lotStats[l.lotId]?.available || 0;
+    });
+    const q = searchQuery.trim().toLowerCase();
+    const matches = !q
+      || "a11 college of computer science and information technology".includes(q)
+      || A11_IDS.some((id) => id.toLowerCase().includes(q));
+    const preferred = getPreferredCampusId();
+
+    const buildingCard = document.getElementById("a11-building-card");
+    buildingCard.hidden = buildingMode || !registered.length || !matches || (preferred && preferred !== "EAST");
+    buildingCard.innerHTML = `
+      <span class="building-code">A11</span>
+      <strong>College of Computer Science and IT</strong>
+      <p class="driver-note">${registered.length} parking areas</p>
+      <p class="building-avail">${available} / ${total} available</p>
+      <p class="driver-note">Estimated capacity · simulation</p>
+      <span class="building-cta">View building parking →</span>
+    `;
+
+    const emptyEl = document.getElementById("lot-list-empty");
+    const anyVisible = !buildingCard.hidden || listEl.querySelector(".lot-card:not([hidden])");
+    if (anyVisible) {
+      emptyEl.style.display = "none";
+    } else if (allLots.length) {
+      emptyEl.style.display = "block";
+      emptyEl.textContent = buildingMode ? "No A11 parking areas match your search." : "No buildings or lots match your search.";
+    }
+
+    // Colour each A11 area on the campus map by its availability.
+    for (const area of A11_AREAS) {
+      const layer = campusAreaLayers.get(area.id);
+      if (!layer) continue;
+      const stats = lotStats[area.id];
+      const color = stats && stats.total ? occupancyColor(stats.available, stats.total) : "#5d6b7b";
+      layer.setStyle({ color, fillColor: color, fillOpacity: 0.2 });
+      layer.setTooltipContent(stats
+        ? `${area.id}: ${stats.available}/${stats.total} available (simulation)`
+        : `${area.id}: not registered`);
+    }
+  };
+
+  // Keep picker counts fresh while it is open (the live socket only feeds the open lot).
+  let pickerRefreshing = false;
+  async function refreshPickerAvailability() {
+    if (lot || pickerRefreshing || !allLots.length) return;
+    pickerRefreshing = true;
+    try {
+      const res = await fetch(`${API_BASE}/api/spots`, { headers: authHeaders() });
+      if (!res.ok) return;
+      const spots = await res.json();
+      if (lot) return;
+      for (const l of allLots) {
+        const ss = spots.filter((s) => s.lotId === l.lotId);
+        lotStats[l.lotId] = {
+          ...lotStats[l.lotId],
+          total: ss.length,
+          available: ss.filter((s) => s.status === "AVAILABLE").length,
+          hasMine: ss.some((s) => s.mine)
+        };
+      }
+      renderLotList();
+    } catch (err) {
+      console.warn("Availability refresh failed", err);
+    } finally {
+      pickerRefreshing = false;
+    }
+  }
+  setInterval(refreshPickerAvailability, 15000);
+
+  // ---- Dashboard toolbar: summary, directions, zoom ----
+  document.getElementById("page-body").insertAdjacentHTML("afterbegin", `
+    <div class="card driver-toolbar">
+      <div>
+        <strong>Parking layout</strong>
+        <div class="driver-note" id="lot-summary"></div>
+      </div>
+      <div class="map-buttons">
+        <a id="lot-directions" target="_blank" rel="noopener noreferrer" hidden>Get directions</a>
+        <button type="button" class="map-button" id="spot-zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" class="map-button" id="spot-zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" class="map-button" id="spot-reset">Fit spaces</button>
+      </div>
+    </div>
+  `);
+  function toolbarZoom(factor) {
+    const rect = svg.getBoundingClientRect();
+    zoomBy(factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+  }
+  document.getElementById("spot-zoom-in").addEventListener("click", () => toolbarZoom(0.8));
+  document.getElementById("spot-zoom-out").addEventListener("click", () => toolbarZoom(1.25));
+  document.getElementById("spot-reset").addEventListener("click", resetViewToFullBounds);
+
+  // ---- A11 surroundings panel beside the lot layout ----
+  const parkingContext = document.createElement("aside");
+  parkingContext.id = "parking-context";
+  parkingContext.hidden = true;
+  document.getElementById("grid-card").appendChild(parkingContext);
+  let parkingContextLotId = null;
+
+  function updateParkingContext() {
+    const area = lot && a11Area(lot.lotId);
+    parkingContext.hidden = !area;
+    document.getElementById("grid-card").classList.toggle("has-context", !!area);
+    if (!area) { parkingContextLotId = null; return; }
+    if (parkingContextLotId === lot.lotId) return;   // already drawn for this lot
+    parkingContextLotId = lot.lotId;
+
+    const outlines = A11_AREAS.map((a) => {
+      const selected = a.id === area.id;
+      return `<polygon points="${a.points.map((p) => p.join(",")).join(" ")}"
+        data-area="${a.id}" tabindex="0" role="button" aria-label="Open ${a.id}"
+        fill="${selected ? "#2e9e6a" : "#5d6b7b"}" fill-opacity="${selected ? 0.32 : 0.08}"
+        stroke="${selected ? "#1f7a50" : "#5d6b7b"}" stroke-width="${selected ? 1.5 : 0.5}"><title>${a.id}</title></polygon>`;
+    }).join("");
+
+    parkingContext.innerHTML = `
+      <h3>Building A11</h3>
+      <div class="driver-note">${area.id} · ${area.side}</div>
+      <div class="parking-navigation">
+        ${A11_AREAS.map((a) => `<button type="button" class="map-button${a.id === area.id ? " active" : ""}"
+          data-area="${a.id}" aria-pressed="${a.id === area.id}">${a.id}</button>`).join("")}
+      </div>
+      <svg viewBox="525 415 161 120" role="img" aria-label="Surroundings of building A11">
+        <image href="${CAMPUS_IMAGE}" width="${CAMPUS_IMAGE_W}" height="${CAMPUS_IMAGE_H}" preserveAspectRatio="none"/>
+        ${outlines}
+      </svg>
+      <p class="driver-note">Select a parking area to switch.</p>
+      <p class="driver-note">Select an individual space in the parking layout beside this map.</p>
+      <p class="driver-note">Map source: Imam Abdulrahman Bin Faisal University.</p>
+    `;
+
+    parkingContext.querySelectorAll("[data-area]").forEach((el) => {
+      const go = () => openLotById(el.dataset.area);
+      el.addEventListener("click", go);
+      if (el.tagName.toLowerCase() === "polygon") {
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
+        });
+      }
+    });
+  }
+
+  // ---- Campus image behind A11 spots ----
+  // Fits the lot's spots into its outline on the campus image, so the
+  // driver sees the bays where they really are around the building.
+  const baseComputeBounds = computeBounds;
+  function campusGeometry() {
+    const area = lot && a11Area(lot.lotId);
+    if (!area || !Object.keys(spotsByNum).length) return null;
+    const [x1, y1, x2, y2] = area.box;
+    const b = baseComputeBounds();
+    const scale = Math.min((x2 - x1) / (b.maxX - b.minX), (y2 - y1) / (b.maxY - b.minY)) * 0.94;
+    const worldCX = (b.minX + b.maxX) / 2, worldCY = (b.minY + b.maxY) / 2;
+    const mapCX = (x1 + x2) / 2, mapCY = (y1 + y2) / 2;
+    const crop = { x: x1 - 9, y: y1 - 9, w: x2 - x1 + 18, h: y2 - y1 + 18 };
+    return {
+      crop,
+      x: worldCX + (crop.x - mapCX) / scale,
+      y: worldCY + (crop.y - mapCY) / scale,
+      w: crop.w / scale,
+      h: crop.h / scale
+    };
+  }
+  computeBounds = function () {
+    const g = campusGeometry();
+    return g ? { minX: g.x, minY: g.y, maxX: g.x + g.w, maxY: g.y + g.h } : baseComputeBounds();
+  };
+
+  const baseRenderDashboard = renderDashboard;
+  renderDashboard = function () {
+    baseRenderDashboard();
+
+    const spots = Object.values(spotsByNum);
+    const count = (status) => spots.filter((s) => s.status === status).length;
+    document.getElementById("lot-summary").textContent =
+      `${spots.length} spaces · ${count("AVAILABLE")} available · ${count("PENDING_ARRIVAL")} held · ${count("OCCUPIED")} occupied`;
+
+    const g = campusGeometry();
+    if (g) {
+      const bg = document.createElementNS(NS, "svg");
+      for (const [k, v] of Object.entries({
+        x: g.x, y: g.y, width: g.w, height: g.h,
+        viewBox: `${g.crop.x} ${g.crop.y} ${g.crop.w} ${g.crop.h}`,
+        "pointer-events": "none"
+      })) bg.setAttribute(k, v);
+      const img = document.createElementNS(NS, "image");
+      for (const [k, v] of Object.entries({
+        href: CAMPUS_IMAGE, x: 0, y: 0, width: CAMPUS_IMAGE_W, height: CAMPUS_IMAGE_H, preserveAspectRatio: "none"
+      })) img.setAttribute(k, v);
+      bg.appendChild(img);
+      svg.prepend(bg);
+    }
+
+    if (lot) {
+      svg.querySelectorAll(".spot-rect").forEach((rect) => {
+        const spot = spotsByNum[rect.dataset.spotNum];
+        if (!spot) return;
+        const title = document.createElementNS(NS, "title");
+        title.textContent = `${lot.lotId}-${spot.spotNum}: ${spot.status}`;
+        rect.appendChild(title);
+      });
+    }
+    updateParkingContext();
+  };
+
+  // ---- Header title and directions for A11 / simulation lots ----
+  const baseSetMapTitle = setMapTitle;
+  setMapTitle = function () {
+    baseSetMapTitle();
+    const area = lot && a11Area(lot.lotId);
+    if (area) {
+      document.getElementById("header-lot-name").textContent =
+        showLotIdEnabled ? `A11 / ${area.id} / ${area.side}` : `A11 / ${area.side}`;
+    }
+  };
+
+  // Simulation lots have no real entrance view, so the OSM mini-map is
+  // replaced by a "Get directions" button in the toolbar for A11 areas.
+  const baseInitMiniMap = initMiniMap;
+  initMiniMap = function () {
+    const card = document.getElementById("hud-minimap-card");
+    const directions = document.getElementById("lot-directions");
+    directions.hidden = !(lot && isA11Lot(lot) && lot.entranceLat != null && lot.entranceLng != null);
+    if (!directions.hidden) {
+      directions.href = "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="
+        + encodeURIComponent(`${lot.entranceLat},${lot.entranceLng}`);
+    }
+    if (!lot || isSimulationLot(lot) || typeof L === "undefined") {
+      card.style.display = "none";
+      return;
+    }
+    card.style.display = "";
+    baseInitMiniMap();
+    requestAnimationFrame(() => miniMapInstance?.invalidateSize());
+  };
+
+  // ---- Safe lot switching ----
+  // One reservation request at a time, and no switching lots mid-request.
+  let reservationBusy = false;
+  let lotLoadVersion = 0;
+
+  const baseClaimSpot = claimSpot;
+  claimSpot = async function (spotNum) {
+    if (reservationBusy) return { ok: false, message: "Please wait for the current request to finish." };
+    reservationBusy = true;
+    try {
+      return await baseClaimSpot(spotNum);
+    } finally {
+      reservationBusy = false;
+    }
+  };
+
+  const baseReleaseSpot = releaseSpot;
+  releaseSpot = async function (spotNum) {
+    if (reservationBusy) return;
+    reservationBusy = true;
+    try {
+      return await baseReleaseSpot(spotNum);
+    } finally {
+      reservationBusy = false;
+    }
+  };
+
+  // Ignores a response that arrives after the driver has moved to another lot.
+  loadSpotsForCurrentLot = async function () {
+    const id = lot.lotId;
+    const version = ++lotLoadVersion;
+    try {
+      const res = await fetch(`${API_BASE}/api/spots`, { headers: authHeaders() });
+      if (!res.ok) throw new Error("Could not load parking spaces.");
+      const spots = await res.json();
+      if (!lot || lot.lotId !== id || version !== lotLoadVersion) return;
+
+      const lotSpots = spots.filter((s) => s.lotId === id);
+      spotsByNum = {};
+      lotSpots.forEach((s) => { spotsByNum[s.spotNum] = s; });
+      const mine = lotSpots.find((s) => s.mine);
+      myReservedSpotNum = mine ? mine.spotNum : null;
+      updateReleaseButton();
+      renderDashboard();
+    } catch (err) {
+      if (lot && lot.lotId === id && version === lotLoadVersion) {
+        document.getElementById("lot-summary").textContent = err.message;
+      }
+    }
+  };
+
+  const baseOpenDashboardForLot = openDashboardForLot;
+  openDashboardForLot = function (pickedLot) {
+    if (reservationBusy) {
+      showDriverToast("Please wait for the reservation request to finish.");
+      return;
+    }
+    if (lot?.lotId === pickedLot.lotId) return;
+
+    spotsByNum = {};
+    myReservedSpotNum = null;
+    currentViewBox = null;
+    baseViewBox = null;
+    svg.innerHTML = "";
+    updateReleaseButton();
+    document.getElementById("lot-summary").textContent = "Loading parking spaces…";
+
+    baseOpenDashboardForLot(pickedLot);
+    updateParkingContext();
+  };
+
+  const baseBackToLotPicker = backToLotPicker;
+  backToLotPicker = function () {
+    if (reservationBusy) return;
+    lotLoadVersion++;
+    baseBackToLotPicker();
+    updateParkingContext();
+    requestAnimationFrame(() => campusMap?.invalidateSize());
+  };
+
+  initCampusMap();
+  setBuildingMode(false);
 
   // ================== Boot ==================
   (async function init() {
