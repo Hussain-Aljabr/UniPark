@@ -1,23 +1,23 @@
 <!DOCTYPE html>
 <!--
-  PROTOTYPE admin panel. Organised around the admin jobs:
+  Admin panel. Organised around the admin jobs:
     1. Parking maps   — lots; each map (and linking its spots to sensors) is edited in designer.html
     2. Devices        — IoT sensor hubs, registered by MAC address
   plus the ESP simulator and driver-facing settings. Linking a spot to a
-  device is done ONLY in the map editor (click a spot). Served under /prototype/.
+  device is done ONLY in the map editor (click a spot).
 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Panel — UniPark · IAU</title>
-<link rel="icon" type="image/png" href="/prototype/logo.png">
-<!-- Redirects to /prototype/admin-login.html unless an admin session is active. -->
-<script src="/prototype/admin-auth.js"></script>
+<link rel="icon" type="image/png" href="/logo.png">
+<!-- Redirects to /login unless an admin session is active. -->
+<script src="/admin-auth.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/prototype/theme.css">
+<link rel="stylesheet" href="/theme.css">
 
 <style>
   body { min-height: 100vh; }
@@ -263,8 +263,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
 <div id="top-accent"></div>
 <header id="app-header">
-  <a class="brand" href="/prototype/index.html">
-    <img src="/prototype/logo.png" alt="">
+  <a class="brand" href="/">
+    <img src="/logo.png" alt="">
     <span class="brand-text">
       <span class="brand-name">Uni<b>Park</b></span>
       <span class="brand-sub">Imam Abdulrahman Bin Faisal University</span>
@@ -273,7 +273,7 @@
   <span class="header-sep"></span>
   <span class="header-title">Admin Panel</span>
   <span class="header-spacer"></span>
-  <a class="nav-link" href="/prototype/index.html">Driver dashboard</a>
+  <a class="nav-link" href="/">Driver dashboard</a>
   <span id="sync-indicator"></span>
 </header>
 
@@ -281,7 +281,6 @@
   <div class="page-head">
     <div class="kicker">Administration</div>
     <h1>Campus parking control</h1>
-    <p>Lay out parking maps, register sensor devices, and link every spot to the device that reports it.</p>
   </div>
 
   <nav class="tabs" role="tablist">
@@ -356,7 +355,6 @@
     <div class="view-head">
       <div>
         <h2>ESP device simulator</h2>
-        <p>Sends exactly what a ParkingHub board sends — the same <code>POST /api/hardware/ingest</code> with the same headers and JSON body — so you can test sensor links without hardware.</p>
       </div>
     </div>
     <div class="sim-layout">
@@ -375,14 +373,11 @@
             <label><input type="radio" name="sim-status" value="AVAILABLE"><span class="dot" style="background:var(--status-available)"></span>AVAILABLE</label>
           </div>
         </div>
-        <label class="field">API key <span class="opt">(X-API-Key — must match the server's HARDWARE_API_KEY)</span>
+        <label class="field">API key
           <div class="key-wrap">
             <input id="sim-key" type="password" placeholder="Same key the ESP is flashed with" autocomplete="off">
             <button type="button" id="sim-key-toggle">Show</button>
           </div>
-        </label>
-        <label class="field">Node ID <span class="opt">(optional — the real firmware also sends its NODE_ID)</span>
-          <input id="sim-node" placeholder="Leave blank to identify by MAC only" autocomplete="off">
         </label>
         <button type="submit" class="btn-primary" id="sim-send">Send reading</button>
       </form>
@@ -571,7 +566,7 @@
             <span class="chip ${ls.length && linked === ls.length ? "ok" : "warn"}">${linked}/${ls.length} linked</span>
           </div>
           <div class="lot-actions">
-            <a class="btn-primary" href="/prototype/designer.html?lot=${encodeURIComponent(l.lotId)}">Edit map &amp; sensor links</a>
+            <a class="btn-primary" href="/designer?lot=${encodeURIComponent(l.lotId)}">Edit map &amp; sensor links</a>
             <button type="button" class="btn-link-danger" data-act="delete" title="Delete lot">✕</button>
           </div>
         </div>`;
@@ -692,7 +687,7 @@
   // ==================== 5. ESP simulator ====================
   // Mirrors hardware/ParkingHub/ParkingHub.ino sendBatch(): same URL, same
   // headers (Content-Type + X-API-Key) and the same JSON body shape
-  // {nodeId?, macAddress, updates:[{pin, status}]}. Uses the browser's native
+  // {macAddress, updates:[{pin, status}]}. Uses the browser's native
   // fetch directly; the admin-auth.js wrapper only watches /api/admin/ calls.
   const INGEST_PATH = "/api/hardware/ingest";
   const SIM_KEY_STORE = "uniparkSimApiKey"; // per-browser convenience only, never sent anywhere else
@@ -705,8 +700,6 @@
 
   function simPayload() {
     const body = {};
-    const nodeId = $("sim-node").value.trim();
-    if (nodeId) body.nodeId = nodeId;
     body.macAddress = $("sim-mac").value.trim();
     const pinRaw = $("sim-pin").value.trim();
     body.updates = [{ pin: pinRaw === "" ? null : Number(pinRaw), status: simStatus() }];
@@ -761,7 +754,7 @@
     e.target.value = hex.match(/.{1,2}/g)?.join(":") ?? "";
     renderSimQuick(); renderSimRequest();
   });
-  ["sim-pin", "sim-node"].forEach((id) => $(id).addEventListener("input", () => { renderSimQuick(); renderSimRequest(); }));
+  $("sim-pin").addEventListener("input", () => { renderSimQuick(); renderSimRequest(); });
   $("sim-key").addEventListener("input", () => {
     try { localStorage.setItem(SIM_KEY_STORE, $("sim-key").value); } catch {}
     renderSimRequest();
@@ -839,8 +832,8 @@
         kind = "bad"; title = "This MAC isn't registered";
         detail = `Register it on the <a href="#devices">Devices</a> tab first. Server said: ${esc(msg)}`;
       } else if (res.status === 403) {
-        kind = "bad"; title = "MAC doesn't match the Node ID";
-        detail = `The server rejected the pair as a possible impostor. Clear the Node ID field or fix the MAC. Server said: ${esc(msg)}`;
+        kind = "bad"; title = "Device rejected";
+        detail = `Server said: ${esc(msg)}`;
       } else {
         kind = ok ? "warn" : "bad"; title = ok ? "Request accepted" : "Request failed";
         detail = esc(msg || "");

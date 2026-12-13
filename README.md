@@ -7,8 +7,7 @@ Drivers see live lot maps and can reserve a spot for 5 minutes, using an anonymo
 The backend is a Spring Boot 3 REST + WebSocket API. It also serves the **prototype** front end
 the backend developer built to exercise the API before the real frontend existed (not the
 production UI):
-`/prototype/index.html` driver map, `/prototype/admin-login.html`, `/prototype/admin.html`,
-`/prototype/designer.html`.
+`/` driver map, `/login` admin sign-in, `/admin` admin panel, `/designer` lot designer.
 
 **Building a new front end? Read [docs/API.md](docs/API.md).** It has step-by-step guides for an
 SVG lot map, a lot designer and an admin login page, plus the full endpoint reference.
@@ -26,7 +25,7 @@ mvn spring-boot:run        # http://localhost:8080
   missing. Override with `DB_URL`, `DB_USERNAME` and `DB_PASSWORD`. Flyway creates and upgrades
   the tables, and an existing database from the prototype is adopted as-is.
 - **First admin:** on first start the log prints a one-time password for user `admin`. Sign in
-  at `/prototype/admin-login.html` and choose a new password (12+ characters).
+  at `/login` and choose a new password (12+ characters).
 - **Sample data (optional):** a lot with four wired spots, a building and a sidewalk:
   `mysql -u root -p smart_parking < dev/sample-data.sql`
 - **No hardware?** Fake sensor readings with curl; see [API.md §7](docs/API.md#7-testing-without-hardware).
@@ -82,7 +81,7 @@ smart-parking/
 │   │   └── dto/                     request / response / WebSocket message shapes
 │   ├── src/main/resources/
 │   │   ├── db/migration/            Flyway schema (V1, V2, …)
-│   │   ├── static/prototype/        prototype front end
+│   │   ├── static/                  front-end pages
 │   │   └── application*.properties  settings (shared / dev / prod)
 │   ├── src/test/java/…              unit tests
 │   └── dev/sample-data.sql          sample data

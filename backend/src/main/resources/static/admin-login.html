@@ -1,19 +1,15 @@
 <!DOCTYPE html>
-<!--
-  PROTOTYPE: built by the backend developer to exercise the API before the
-  real frontend existed. Not the production UI. Served under /prototype/ (driver map: /prototype/index.html).
--->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="same-origin">
 <title>Admin Sign In — UniPark · IAU</title>
-<link rel="icon" type="image/png" href="/prototype/logo.png">
+<link rel="icon" type="image/png" href="/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/prototype/theme.css">
+<link rel="stylesheet" href="/theme.css">
 
 <style>
   html, body { min-height: 100%; }
@@ -205,8 +201,8 @@
 
 <div id="top-accent"></div>
 <header id="app-header">
-  <a class="brand" href="/prototype/index.html">
-    <img src="/prototype/logo.png" alt="">
+  <a class="brand" href="/">
+    <img src="/logo.png" alt="">
     <span class="brand-text">
       <span class="brand-name">Uni<b>Park</b></span>
       <span class="brand-sub">Imam Abdulrahman Bin Faisal University</span>
@@ -215,13 +211,13 @@
   <span class="header-sep"></span>
   <span class="header-title">Admin Sign In</span>
   <span class="header-spacer"></span>
-  <a class="nav-link" href="/prototype/index.html">Driver dashboard</a>
+  <a class="nav-link" href="/">Driver dashboard</a>
 </header>
 
 <main class="auth-shell">
 
   <aside class="auth-hero">
-    <img class="hero-logo" src="/prototype/logo.png" alt="IAU parking logo">
+    <img class="hero-logo" src="/logo.png" alt="IAU parking logo">
     <span class="hero-kicker">Administration</span>
     <h2>Smart Campus<br><b>Parking</b></h2>
     <div class="hero-uni">
@@ -235,7 +231,7 @@
   <!-- ===== 1. Sign in ===== -->
   <section class="card" id="login-card">
     <div class="card-head">
-      <img src="/prototype/logo.png" alt="">
+      <img src="/logo.png" alt="">
       <div>
         <h1>Administrator sign in</h1>
         <p>Admin panel access</p>
@@ -267,7 +263,7 @@
   <!-- ===== 2. Forced / voluntary password change ===== -->
   <section class="card hidden" id="password-card">
     <div class="card-head">
-      <img src="/prototype/logo.png" alt="">
+      <img src="/logo.png" alt="">
       <div>
         <h1>Set a new password</h1>
         <p id="password-sub">Signed in as <strong id="pw-username"></strong></p>
@@ -310,7 +306,7 @@
   <!-- ===== 3. Signed in — session tester ===== -->
   <section class="card hidden" id="session-card">
     <div class="card-head">
-      <img src="/prototype/logo.png" alt="">
+      <img src="/logo.png" alt="">
       <div>
         <h1>You're signed in</h1>
         <p>Session details from <code>/api/admin/auth/me</code></p>
@@ -323,7 +319,7 @@
         <dt>Expires</dt><dd id="s-exp"></dd>
         <dt>Time left</dt><dd id="s-left"></dd>
       </dl>
-      <a class="btn btn-primary" id="continue-link" href="/prototype/admin.html">Continue to admin panel</a>
+      <a class="btn btn-primary" id="continue-link" href="/admin">Continue to admin panel</a>
       <div class="btn-row">
         <button type="button" class="btn btn-secondary" id="test-btn">Test protected API</button>
       </div>
@@ -356,15 +352,15 @@
     }
   }
 
-  // Only ever redirect to a same-site path ("/prototype/admin.html"), never to
+  // Only ever redirect to a same-site path ("/admin"), never to
   // "//evil.com" or "https://evil.com" — prevents an open redirect via ?next=.
   function safeNext() {
     const raw = new URLSearchParams(location.search).get("next");
-    if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/prototype/admin.html";
+    if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/admin";
     try {
       const u = new URL(raw, location.origin);
-      return u.origin === location.origin ? u.pathname + u.search + u.hash : "/prototype/admin.html";
-    } catch { return "/prototype/admin.html"; }
+      return u.origin === location.origin ? u.pathname + u.search + u.hash : "/admin";
+    } catch { return "/admin"; }
   }
 
   async function api(path, method = "GET", body) {

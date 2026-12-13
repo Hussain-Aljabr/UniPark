@@ -7,7 +7,7 @@
  * Status colours (available / pending / occupied) are semantic and stay
  * green / amber / red so they read instantly on the map.
  *
- * Linked from every page in /prototype/. Page-specific layout lives in each
+ * Linked from every page. Page-specific layout lives in each
  * page's own <style> block; this file holds tokens and shared components only.
  */
 

@@ -99,7 +99,7 @@ public class SecurityStartup implements ApplicationRunner {
                        username: {}
                        password: {}
                      This one-time password must be changed at first login
-                     (http://localhost:8080/prototype/admin-login.html). Set
+                     (http://localhost:8080/login). Set
                      ADMIN_BOOTSTRAP_PASSWORD to choose it yourself instead.
                     ============================================================""", username, password);
         } else {

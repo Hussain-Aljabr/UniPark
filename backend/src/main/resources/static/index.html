@@ -1,20 +1,16 @@
 <!DOCTYPE html>
-<!--
-  PROTOTYPE: built by the backend developer to exercise the API before the
-  real frontend existed. Not the production UI. Served under /prototype/ (driver map: /prototype/index.html).
--->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0a2a4d">
 <title>UniPark — Smart Campus Parking · IAU</title>
-<link rel="icon" type="image/png" href="/prototype/logo.png">
+<link rel="icon" type="image/png" href="/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
-<link rel="stylesheet" href="/prototype/theme.css">
+<link rel="stylesheet" href="/theme.css">
 <style>
   html, body { height: 100%; overflow: hidden; }
   body { display: flex; flex-direction: column; }
@@ -807,7 +803,7 @@
      setting, in exchange for zero flicker and no network call blocking
      first paint. -->
 <div id="splash-screen">
-  <img id="splash-logo" src="/prototype/logo.png" alt="Smart Campus Parking">
+  <img id="splash-logo" src="/logo.png" alt="Smart Campus Parking">
   <div id="splash-title">Uni<b>Park</b></div>
   <div class="splash-sub">Smart Campus Parking</div>
   <div class="splash-uni">
@@ -830,8 +826,8 @@
 
 <div id="top-accent"></div>
 <header id="app-header">
-  <a class="brand" href="/prototype/index.html" title="UniPark home">
-    <img src="/prototype/logo.png" alt="">
+  <a class="brand" href="/" title="UniPark home">
+    <img src="/logo.png" alt="">
     <span class="brand-text">
       <span class="brand-name">Uni<b>Park</b></span>
       <span class="brand-sub">Imam Abdulrahman Bin Faisal University</span>
@@ -851,7 +847,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
           Back
         </button>
-        <img src="/prototype/logo.png" alt="" class="picker-logo">
+        <img src="/logo.png" alt="" class="picker-logo">
         <div class="picker-titles">
           <div class="picker-kicker">Smart Campus Parking</div>
           <h2>Choose a lot</h2>
@@ -2077,7 +2073,7 @@
   //
   // Coordinates are pixels on east-campus-map.webp (1600 x 914). Leaflet's
   // CRS.Simple has y pointing up, so image (x, y) maps to [914 - y, x].
-  const CAMPUS_IMAGE = "/prototype/east-campus-map.webp";
+  const CAMPUS_IMAGE = "/east-campus-map.webp";
   const CAMPUS_IMAGE_W = 1600;
   const CAMPUS_IMAGE_H = 914;
   const toCampusLatLng = ([x, y]) => [CAMPUS_IMAGE_H - y, x];
