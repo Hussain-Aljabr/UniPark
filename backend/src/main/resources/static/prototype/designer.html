@@ -7,7 +7,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lot Designer — UniPark · IAU</title>
+<title>Map Editor — UniPark · IAU</title>
 <link rel="icon" type="image/png" href="/prototype/logo.png">
 <!-- Redirects to /prototype/admin-login.html unless an admin session is active. -->
 <script src="/prototype/admin-auth.js"></script>
@@ -334,7 +334,7 @@
     </span>
   </a>
   <span class="header-sep"></span>
-  <span class="header-title label" id="canvas-header-label">Lot Designer</span>
+  <span class="header-title label" id="canvas-header-label">Map Editor</span>
   <span class="header-spacer spacer"></span>
   <span id="zoom-label">100%</span>
   <a href="#" class="nav-link" id="change-lot-link" style="display:none;">← Change lot</a>
@@ -345,7 +345,7 @@
 <!-- ==================== Screen 1: pick a lot ==================== -->
 <div id="lot-picker-screen">
   <div class="picker-wrap">
-    <div class="picker-kicker">Lot designer</div>
+    <div class="picker-kicker">Map editor</div>
     <h2>Choose a lot to edit</h2>
     <p class="picker-hint">
       Pick a lot to load its saved spots into the canvas, or create a new one below.
@@ -620,9 +620,9 @@
     document.getElementById("lot-picker-screen").style.display = "none";
     document.getElementById("layout").style.display = "flex";
     document.getElementById("canvas-header-label").textContent = currentLot
-      ? `Lot Designer — ${currentLot.lotId}${currentLot.name ? " (" + currentLot.name + ")" : ""}`
-      : "Lot Designer — untitled (not saveable)";
-    document.getElementById("change-lot-link").style.display = "inline-block";
+      ? `Map Editor — ${currentLot.lotId}${currentLot.name ? " (" + currentLot.name + ")" : ""}`
+      : "Map Editor — untitled (not saveable)";
+    // "Change lot" stays hidden: lots are picked from the admin panel's Parking maps tab.
     document.getElementById("zoom-label").style.visibility = "visible";
     syncStageSize();
 

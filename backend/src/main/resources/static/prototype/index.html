@@ -102,6 +102,25 @@
     transition: background 0.15s;
   }
   .gear-btn:hover { background: rgba(255, 255, 255, 0.2); }
+  .picker-back-btn {
+    flex-shrink: 0;
+    height: 42px;
+    padding: 0 14px 0 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.15s;
+  }
+  .picker-back-btn[hidden] { display: none; }
+  .picker-back-btn:hover { background: rgba(255, 255, 255, 0.2); }
+  .picker-back-btn:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 2px; }
+  .picker-back-btn svg { width: 18px; height: 18px; }
   .picker-uni { margin: 14px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.75); }
   .picker-uni span[lang="ar"] { font-weight: 600; color: #fff; margin-right: 8px; }
 
@@ -838,6 +857,10 @@
   <div class="picker-hero">
     <div class="picker-hero-inner">
       <div class="picker-header">
+        <button type="button" id="picker-back-btn" class="picker-back-btn" hidden aria-label="Back to buildings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          Back
+        </button>
         <img src="/prototype/logo.png" alt="" class="picker-logo">
         <div class="picker-titles">
           <div class="picker-kicker">Smart Campus Parking</div>
@@ -2160,6 +2183,7 @@
     document.getElementById("campus-view-a11").addEventListener("click", () => setBuildingMode(true));
     document.getElementById("campus-overview").addEventListener("click", () => setBuildingMode(false));
     document.getElementById("campus-reset").addEventListener("click", fitCampusMap);
+    document.getElementById("picker-back-btn").addEventListener("click", () => setBuildingMode(false));
   })();
 
   function openLotById(id) {
@@ -2235,6 +2259,7 @@
     document.getElementById("campus-title").textContent = enabled ? "Building A11" : "East Campus";
     document.getElementById("lot-search").placeholder = enabled ? "Search parking areas…" : "Search buildings and lots…";
     document.getElementById("campus-area-buttons").hidden = !enabled;
+    document.getElementById("picker-back-btn").hidden = !enabled;
     document.getElementById("campus-message").textContent = "";
 
     if (campusMap) {

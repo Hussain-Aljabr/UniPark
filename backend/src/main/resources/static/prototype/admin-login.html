@@ -240,7 +240,7 @@
     </p>
     <ul class="hero-points">
       <li>Live occupancy from ESP32 sensor hubs</li>
-      <li>Visual lot designer with drag &amp; snap</li>
+      <li>Parking maps with sensor linking</li>
       <li>Anonymous driver reservations</li>
     </ul>
     <div class="hero-uni">
@@ -257,7 +257,7 @@
       <img src="/prototype/logo.png" alt="">
       <div>
         <h1>Administrator sign in</h1>
-        <p>Admin panel &amp; lot designer access</p>
+        <p>Admin panel access</p>
       </div>
     </div>
     <div class="card-body">
@@ -344,7 +344,6 @@
       </dl>
       <a class="btn btn-primary" id="continue-link" href="/prototype/admin.html">Continue to admin panel</a>
       <div class="btn-row">
-        <a class="btn btn-secondary" href="/prototype/designer.html">Lot designer</a>
         <button type="button" class="btn btn-secondary" id="test-btn">Test protected API</button>
       </div>
       <div class="btn-row">
@@ -426,7 +425,7 @@
     const exp = new Date(info.expiresAt);
     $("s-exp").textContent = exp.toLocaleString();
     $("continue-link").href = safeNext();
-    $("continue-link").textContent = safeNext().startsWith("/designer") ? "Continue to lot designer" : "Continue to admin panel";
+    $("continue-link").textContent = safeNext().startsWith("/designer") ? "Continue to map editor" : "Continue to admin panel";
     $("test-out").classList.add("hidden");
     if (message) showAlert($("session-alert"), "ok", message); else clearAlert($("session-alert"));
 
