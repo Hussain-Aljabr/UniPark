@@ -580,6 +580,7 @@
     background: var(--danger-50); color: var(--danger);
   }
   .dialog-icon svg { width: 26px; height: 26px; }
+  .dialog-icon.info { background: var(--iau-blue-50); color: var(--iau-blue); }
   .sheet.dialog h3 { margin: 14px 0 6px; font-size: 19px; font-weight: 700; }
   .sheet.dialog p { margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: var(--muted); }
   .sheet.dialog .sheet-actions button { flex: 1; padding: 12px 14px; }
@@ -963,6 +964,20 @@
     <div class="sheet-actions">
       <button type="button" class="btn-secondary" id="confirm-cancel-btn">Keep it</button>
       <button type="button" class="btn-danger" id="confirm-ok-btn">Release</button>
+    </div>
+  </div>
+</div>
+
+<!-- "Was that you?": shown when a sensor reports this device's reserved
+     spot OCCUPIED. Sensors can't tell whose car it is, so the driver says. -->
+<div id="taken-overlay" class="sheet-overlay" aria-hidden="true">
+  <div class="sheet dialog" role="alertdialog" aria-modal="true" aria-labelledby="taken-title" aria-describedby="taken-text">
+    <div class="dialog-icon info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-1.5-5.5A2 2 0 0 0 15.6 10H8.4a2 2 0 0 0-1.9 1.5L5 17z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg></div>
+    <h3 id="taken-title">Did you just park?</h3>
+    <p id="taken-text"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn-secondary" id="taken-no-btn">No, it wasn't me</button>
+      <button type="button" class="btn-primary" id="taken-yes-btn">Yes, that's me</button>
     </div>
   </div>
 </div>
@@ -1391,6 +1406,70 @@
   document.getElementById("confirm-cancel-btn").addEventListener("click", () => settleConfirm(false));
   document.getElementById("confirm-overlay").addEventListener("click", (e) => {
     if (e.target.id === "confirm-overlay") settleConfirm(false);
+  });
+
+  // ---- "Was that you?" when a sensor reports our reserved spot OCCUPIED ----
+  // The server ends the hold either way (sensors win, and can't tell whose
+  // car it is), so "Yes" needs nothing further. "No" means someone else
+  // took it: reserve the nearest free spot in the same lot instead.
+  let takenSpot = null; // { lotId, spotNum, x, y } of the spot being asked about
+
+  function askWhoParked(spot) {
+    takenSpot = { lotId: lot.lotId, spotNum: spot.spotNum, x: spot.x, y: spot.y };
+    document.getElementById("taken-title").textContent = `Did you just park in spot ${spot.spotNum}?`;
+    document.getElementById("taken-text").textContent =
+      "A car was just detected in your reserved spot. If it wasn't yours, we'll reserve the nearest free spot for you.";
+    setOverlay("taken-overlay", true);
+    setTimeout(() => document.getElementById("taken-yes-btn").focus(), 50);
+  }
+
+  function closeTakenDialog() {
+    takenSpot = null;
+    setOverlay("taken-overlay", false);
+  }
+
+  // AVAILABLE spots in the open lot, closest to (x, y) on the lot map first.
+  function nearestAvailableSpots(x, y) {
+    return Object.values(spotsByNum)
+      .filter((s) => s.status === "AVAILABLE")
+      .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+  }
+
+  // Tries the closest free spots in turn; another driver may grab one
+  // between our list and our request, so a failure moves on to the next.
+  async function reserveReplacementSpot(from) {
+    const MAX_ATTEMPTS = 5;
+    let lastError = null;
+    for (const candidate of nearestAvailableSpots(from.x, from.y).slice(0, MAX_ATTEMPTS)) {
+      if (!lot || lot.lotId !== from.lotId) return; // driver left this lot meanwhile
+      if (spotsByNum[candidate.spotNum]?.status !== "AVAILABLE") continue; // taken by a live update
+      const result = await claimSpot(candidate.spotNum);
+      if (result.ok) {
+        showDriverToast(`Spot ${from.spotNum} was taken. Spot ${candidate.spotNum} is now yours for 5 minutes`, "success");
+        return;
+      }
+      lastError = result.message;
+    }
+    showDriverToast(lastError
+      ? `Couldn't reserve another spot: ${lastError}`
+      : "Sorry, there are no free spots left in this lot", "error");
+  }
+
+  document.getElementById("taken-yes-btn").addEventListener("click", () => {
+    const spotNum = takenSpot?.spotNum;
+    closeTakenDialog();
+    if (spotNum != null) showDriverToast(`Arrival confirmed at spot ${spotNum} — welcome!`, "success");
+  });
+
+  document.getElementById("taken-no-btn").addEventListener("click", async () => {
+    const from = takenSpot;
+    closeTakenDialog();
+    if (!from) return;
+    if (!lot || lot.lotId !== from.lotId) {
+      showDriverToast("Open that lot again to choose another spot", "error");
+      return;
+    }
+    await reserveReplacementSpot(from);
   });
 
   window.addEventListener("keydown", (e) => {
@@ -1940,11 +2019,12 @@
         }
         spotsByNum[update.spotNum] = { ...existing, ...update };
 
-        // If our reserved spot just resolved (arrived -> OCCUPIED, or
-        // expired/rogue-parked -> AVAILABLE), stop treating it as "mine".
+        // If our reserved spot just resolved (a car parked -> OCCUPIED, or
+        // the hold expired -> AVAILABLE), stop treating it as "mine".
         if (update.spotNum === myReservedSpotNum && update.status !== "PENDING_ARRIVAL") {
           if (update.status === "OCCUPIED") {
-            showDriverToast(`Arrival confirmed at spot ${update.spotNum} — welcome!`, "success");
+            // Could be us arriving, or someone else taking it: ask.
+            askWhoParked(spotsByNum[update.spotNum]);
           } else {
             showDriverToast(`Your hold on spot ${update.spotNum} has ended`, "error");
           }
