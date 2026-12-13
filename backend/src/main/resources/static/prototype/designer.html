@@ -7,53 +7,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>[Prototype] Smart Campus Parking — Lot Designer</title>
+<title>Lot Designer — UniPark · IAU</title>
 <link rel="icon" type="image/png" href="/prototype/logo.png">
 <!-- Redirects to /prototype/admin-login.html unless an admin session is active. -->
 <script src="/prototype/admin-auth.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/prototype/theme.css">
 
 <style>
-  :root {
-    /* Blue/white palette lifted from the IAU parking-sign logo. */
-    --brand-blue: #1a5c96;
-    --brand-blue-dark: #103a63;
-    --card-bg: #ffffff;
-    --card-border: #1c2c3d;
-    --page-bg: #eef3f8;
-    --text-primary: #16232f;
-    --text-muted: #5f6b78;
-  }
-
-  html, body {
-    height: 100%; margin: 0;
-    font-family: system-ui, "Segoe UI", Arial, sans-serif;
-    color: var(--text-primary);
-    background: var(--page-bg);
-    overflow: hidden;
-  }
+  html, body { height: 100%; overflow: hidden; }
   body { display: flex; flex-direction: column; }
 
-  #top-accent {
-    height: 8px; flex-shrink: 0;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Cpolygon fill='%231a5c96' points='0,0 12,0 18,8 6,8'/%3E%3Cpolygon fill='%23eef3f8' points='12,0 24,0 30,8 18,8'/%3E%3Cpolygon fill='%23103a63' points='24,0 36,0 42,8 30,8'/%3E%3Cpolygon fill='%235b9bd5' points='36,0 48,0 54,8 42,8'/%3E%3Cpolygon fill='%235b9bd5' points='-12,0 0,0 6,8 -6,8'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 8px;
+  #app-header #zoom-label {
+    visibility: hidden;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
   }
-
-  #app-header {
-    height: 48px; flex-shrink: 0;
-    background: var(--brand-blue);
-    display: flex; align-items: center;
-    padding: 0 14px; gap: 12px;
-  }
-  #app-header .label {
-    background: #fff; border: 1.5px solid var(--card-border); border-radius: 3px;
-    padding: 6px 12px; font-weight: 700; font-size: 14px;
-  }
-  #app-header a {
-    color: #fff; font-size: 13px; text-decoration: none;
-    border: 1px solid rgba(255,255,255,0.6); padding: 5px 10px; border-radius: 3px;
-  }
-  #app-header .spacer { margin-left: auto; }
-  #app-header #zoom-label { color: #fff; font-size: 12px; visibility: hidden; }
 
   /* ---------- Lot picker screen ---------- */
   #lot-picker-screen {
@@ -61,160 +38,314 @@
     display: flex;
     justify-content: center;
     overflow-y: auto;
-    padding: 40px 20px;
-    box-sizing: border-box;
+    padding: 36px 20px 60px;
+    background: var(--pattern-light) 0 0 / 64px 64px, var(--bg);
   }
-  .picker-wrap { max-width: 640px; width: 100%; }
-  .picker-wrap h2 { margin: 0 0 6px; font-size: 20px; }
-  .picker-hint { color: var(--text-muted); font-size: 13px; margin: 0 0 20px; }
-  #lot-list { margin-bottom: 16px; }
+  .picker-wrap { max-width: 720px; width: 100%; }
+  .picker-kicker {
+    font-size: 12px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase;
+    color: var(--gold-600);
+  }
+  .picker-wrap h2 { margin: 4px 0 6px; font-size: 26px; font-weight: 700; }
+  .picker-hint { color: var(--muted); font-size: 14px; margin: 0 0 22px; }
+  #lot-list { display: grid; gap: 10px; margin-bottom: 14px; }
   .lot-card {
-    display: flex; align-items: center; gap: 12px;
+    position: relative;
+    display: flex; align-items: center; gap: 14px;
     width: 100%; text-align: left;
-    background: var(--card-bg); border: 1.5px solid var(--card-border); border-radius: 3px;
-    padding: 12px 14px; margin-bottom: 8px; cursor: pointer; font-size: 14px;
-    font-family: inherit; color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--iau-blue);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    cursor: pointer;
+    font-size: 14px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s;
   }
-  .lot-card:hover { background: #f5f6f5; }
-  .lot-card-id { font-weight: 700; }
-  .lot-card-name { color: var(--text-muted); flex: 1; }
-  .lot-card-grid { color: var(--text-muted); font-size: 12px; }
+  .lot-card:hover { box-shadow: var(--shadow); transform: translateY(-1px); border-color: var(--iau-blue-100); border-left-color: var(--gold); }
+  .lot-card-id { font-weight: 700; color: var(--iau-blue-700); }
+  .lot-card-name { color: var(--muted); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lot-card-grid {
+    color: var(--muted); font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 10px;
+    white-space: nowrap;
+  }
   .lot-card-delete {
-    background: #b0413e; color: #fff; border: none; border-radius: 3px;
-    width: 22px; height: 22px; font-size: 12px; line-height: 1; flex-shrink: 0;
+    width: 30px; height: 30px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff; color: var(--danger);
+    border: 1px solid rgba(200, 71, 63, 0.35);
+    border-radius: 8px;
+    font-size: 13px; line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
   }
-  #lot-list-empty { color: var(--text-muted); font-style: italic; font-size: 13px; display: none; margin-bottom: 16px; }
+  .lot-card-delete:hover { background: var(--danger); color: #fff; }
+  #lot-list-empty {
+    display: none;
+    color: var(--muted); font-size: 14px;
+    padding: 26px; text-align: center;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius);
+    background: var(--surface);
+    margin-bottom: 14px;
+  }
   #lot-list-empty a { color: inherit; }
-  #blank-canvas-btn { width: auto; padding: 8px 14px; }
+  #blank-canvas-btn { width: auto; margin-top: 0; }
 
-  #layout { flex: 1; display: none; overflow: hidden; } /* shown via JS once a lot is chosen */
+  #lot-picker-screen .panel { background: var(--surface); box-shadow: var(--shadow-sm); }
+  #lot-picker-screen .panel-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+    padding: 16px;
+  }
+  #lot-picker-screen .panel-body .btn-primary { grid-column: 1 / -1; margin-top: 4px; }
+
+  #layout { flex: 1; display: none; overflow: hidden; min-height: 0; } /* shown via JS once a lot is chosen */
 
   /* ---------- Sidebar ---------- */
   #sidebar {
-    width: 260px; flex-shrink: 0;
-    background: var(--card-bg);
-    border-right: 1.5px solid var(--card-border);
+    width: 296px; flex-shrink: 0;
+    background: var(--surface-2);
+    border-right: 1px solid var(--border);
     overflow-y: auto;
-    padding: 14px;
-    box-sizing: border-box;
+    padding: 16px;
   }
   .panel {
-    border: 1.5px solid var(--card-border);
-    border-radius: 3px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     margin-bottom: 14px;
+    overflow: hidden;
   }
   .panel-title {
-    font-weight: 700; font-size: 13px;
-    padding: 8px 10px;
-    border-bottom: 1.5px solid var(--card-border);
-    background: #f5f6f5;
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 700; font-size: 12px;
+    letter-spacing: 0.6px; text-transform: uppercase;
+    color: var(--iau-blue-700);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #fff, var(--surface-2));
   }
-  .panel-body { padding: 10px; }
+  .panel-title::before {
+    content: "";
+    width: 7px; height: 7px;
+    transform: rotate(45deg);
+    background: var(--gold);
+    flex-shrink: 0;
+  }
+  .panel-body { padding: 12px 14px; }
 
   #preview-note {
-    font-size: 11.5px; line-height: 1.5; color: var(--text-muted);
-    background: #fbf3e3; border: 1px solid #d4a017; border-radius: 3px;
-    padding: 8px 10px; margin-bottom: 14px;
+    font-size: 12px; line-height: 1.55; color: #6b5420;
+    background: var(--gold-50);
+    border: 1px solid rgba(184, 146, 90, 0.4);
+    border-left: 4px solid var(--gold);
+    border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 14px;
   }
 
-  input[type="text"], input[type="number"] {
-    width: 100%; box-sizing: border-box;
-    padding: 6px 8px; margin-top: 4px; margin-bottom: 8px;
-    border: 1px solid #999; border-radius: 3px; font-size: 13px;
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 8px 10px; margin-top: 5px; margin-bottom: 10px;
+    font-size: 13.5px;
   }
-  label.field-label { font-size: 12px; color: var(--text-muted); display: block; }
+  textarea { width: 100%; }
+  label.field-label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; }
 
-  button {
-    cursor: pointer;
-    font-size: 13px;
-    border-radius: 3px;
-  }
-  .btn-primary {
-    background: var(--brand-blue); color: #fff; border: 1.5px solid var(--card-border);
-    padding: 7px 12px; font-weight: 600; width: 100%;
-  }
-  .btn-secondary {
-    background: #fff; color: var(--text-primary); border: 1px solid #999;
-    padding: 6px 10px; width: 100%; margin-top: 6px;
-  }
-  .btn-danger {
-    background: #b0413e; color: #fff; border: none; padding: 6px 10px;
-  }
-  .btn-row { display: flex; gap: 6px; }
-  .btn-row button { flex: 1; margin-top: 6px; }
+  button { cursor: pointer; font-family: inherit; }
+  .btn-primary, .btn-secondary, .btn-danger { font-size: 13.5px; padding: 8px 12px; }
+  #sidebar .btn-primary, #sidebar .btn-secondary, #lot-picker-screen .panel .btn-primary { width: 100%; }
+  #sidebar .btn-secondary { margin-top: 7px; }
+  .btn-row { display: flex; gap: 7px; }
+  .btn-row button { flex: 1; margin-top: 7px; }
+  #save-layout-btn { background: var(--gold); box-shadow: 0 1px 2px rgba(120, 90, 40, 0.3); }
+  #save-layout-btn:hover:not(:disabled) { background: var(--gold-600); }
 
-  #selected-info { font-size: 12px; line-height: 1.6; }
-  #selected-info .empty { color: var(--text-muted); font-style: italic; }
+  #selected-info { font-size: 13px; line-height: 1.6; }
+  #selected-info .empty { color: var(--muted); font-style: italic; }
+  #selected-info strong { color: var(--iau-blue-700); }
 
-  .hint-list { font-size: 11px; color: var(--text-muted); line-height: 1.7; margin: 0; padding-left: 16px; }
+  .hint-list { font-size: 11.5px; color: var(--muted); line-height: 1.65; margin: 0; padding-left: 16px; }
+  .hint-list li::marker { color: var(--gold); }
 
-  #spot-count { font-size: 12px; color: var(--text-muted); }
+  #spot-count {
+    display: inline-block;
+    font-size: 12px; font-weight: 600;
+    color: var(--iau-blue-700);
+    background: var(--iau-blue-50);
+    border: 1px solid var(--iau-blue-100);
+    border-radius: 999px;
+    padding: 3px 12px;
+  }
 
   /* ---------- Canvas area ---------- */
   #canvas-wrap {
     flex: 1;
     position: relative;
-    background: #dde6ee;
     overflow: hidden;
+    background: #e9eef4;
   }
   #canvas-container {
     width: 100%; height: 100%;
-    background: #fbfcfb;
+    background: #fbfcfd;
   }
 
-  #toast {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: var(--brand-blue-dark); color: #fff; padding: 8px 16px; border-radius: 4px;
-    font-size: 13px; display: none; z-index: 3000;
+  /* ---------- Sensor link popover (opens next to a clicked spot) ---------- */
+  #link-pop {
+    position: absolute; z-index: 50;
+    width: 290px;
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
   }
+  #link-pop.open { display: block; animation: pop-in .16s ease; }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
+  .lp-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px;
+    border-top: 4px solid var(--iau-blue);
+    border-bottom: 1px solid var(--border);
+  }
+  .lp-badge {
+    width: 30px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--status-available); color: #fff; font-weight: 700; font-size: 14px;
+    border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border-strong);
+  }
+  .lp-title { font-weight: 700; font-size: 14.5px; }
+  .lp-state { margin-top: 2px; }
+  .lp-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .lp-chip.on { background: var(--iau-blue-50); color: var(--iau-blue-700); }
+  .lp-chip.off { background: var(--warning-50); color: #8a6100; }
+  .lp-close {
+    margin-left: auto; align-self: flex-start;
+    width: 26px; height: 26px; border: none; border-radius: 7px;
+    background: none; color: var(--muted); cursor: pointer; font-size: 13px;
+  }
+  .lp-close:hover { background: var(--surface-2); color: var(--text); }
+  .lp-body { padding: 12px 14px 14px; }
+  .lp-body label.field-label { margin-top: 2px; }
+  .lp-body select, .lp-body input[type="number"] { margin-bottom: 8px; }
+  .lp-pins { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 5px 0 8px; }
+  .lp-pin {
+    font-size: 12px; font-weight: 600; padding: 7px 6px; border-radius: 8px;
+    background: #fff; border: 1px solid var(--border-strong); color: var(--text);
+  }
+  .lp-pin:hover:not(:disabled) { border-color: var(--iau-blue); color: var(--iau-blue); }
+  .lp-pin.active { background: var(--iau-blue); border-color: var(--iau-blue); color: #fff; }
+  .lp-pin:disabled { opacity: .45; cursor: not-allowed; text-decoration: line-through; }
+  .lp-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .lp-actions .btn-primary { flex: 1; }
+  .lp-remove {
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 8px 12px; border-radius: 8px; cursor: pointer;
+    background: #fff; color: var(--danger); border: 1px solid rgba(200,71,63,.4);
+  }
+  .lp-remove:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .lp-note { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+  .lp-note a { color: var(--iau-blue); }
+
+  #link-legend {
+    position: absolute; left: 14px; bottom: 14px; z-index: 40;
+    display: flex; gap: 14px; align-items: center;
+    padding: 7px 12px;
+    background: rgba(255,255,255,.92);
+    border: 1px solid var(--border); border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    font-size: 12px; color: var(--muted);
+  }
+  #link-legend i { display: inline-block; width: 16px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; background: var(--status-available); }
+  #link-legend .on i { border: 2px solid var(--iau-blue); }
+  #link-legend .off i { border: 2px dashed #3b4656; }
 
   /* ---------- Modals (export JSON / add row) ---------- */
   #export-modal-overlay, #row-modal-overlay {
     display: none;
-    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
-    align-items: center; justify-content: center; z-index: 2000;
+    position: fixed; inset: 0;
+    background: rgba(10, 42, 77, 0.45);
+    backdrop-filter: blur(2px);
+    align-items: center; justify-content: center;
+    padding: 20px;
+    z-index: 2000;
   }
   #export-modal-overlay.active, #row-modal-overlay.active { display: flex; }
   #export-modal, #row-modal {
-    background: #fff; border: 1.5px solid var(--card-border); border-radius: 4px;
-    width: 480px; max-width: 90vw; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    background: #fff;
+    border-radius: var(--radius-lg);
+    width: 520px; max-width: 100%;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
   }
-  #row-modal { width: 320px; }
+  #row-modal { width: 360px; }
   #export-modal .modal-title, #row-modal .modal-title {
-    font-weight: 700; padding: 12px 14px; border-bottom: 1.5px solid var(--card-border);
+    font-weight: 700; font-size: 16px;
+    padding: 16px 20px;
+    border-top: 4px solid var(--iau-blue);
+    border-bottom: 1px solid var(--border);
     display: flex; justify-content: space-between; align-items: center;
   }
   #export-modal .modal-title span.close, #row-modal .modal-title span.close {
-    cursor: pointer; font-weight: 400; color: var(--text-muted);
+    cursor: pointer; font-weight: 400; color: var(--muted);
+    width: 30px; height: 30px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
   }
-  #export-modal .modal-body, #row-modal .modal-body { padding: 14px; }
+  #export-modal .modal-title span.close:hover, #row-modal .modal-title span.close:hover { background: var(--surface-2); color: var(--text); }
+  #export-modal .modal-body, #row-modal .modal-body { padding: 16px 20px; }
   #export-modal textarea {
-    width: 100%; height: 260px; box-sizing: border-box;
-    font-family: "SF Mono", Consolas, monospace; font-size: 12px;
-    border: 1px solid #999; border-radius: 3px; padding: 8px; resize: vertical;
+    height: 280px;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12px;
+    padding: 10px; resize: vertical;
+    background: var(--surface-2);
   }
   #export-modal .modal-footer, #row-modal .modal-footer {
-    padding: 12px 14px; border-top: 1px solid #ddd;
+    padding: 14px 20px;
+    background: var(--surface-2);
+    border-top: 1px solid var(--border);
     display: flex; justify-content: flex-end; gap: 8px;
   }
-  #export-modal .modal-footer button, #row-modal .modal-footer button { width: auto; padding: 7px 14px; }
+  #export-modal .modal-footer button, #row-modal .modal-footer button { width: auto; padding: 8px 16px; }
+
+  @media (max-width: 760px) {
+    #sidebar { width: 240px; padding: 12px; }
+    #preview-note { display: none; }
+    #lot-picker-screen .panel-body { grid-template-columns: 1fr; }
+    .lot-card-grid { display: none; }
+  }
 </style>
 </head>
 <body>
 
 <div id="top-accent"></div>
 <header id="app-header">
-  <div class="label" id="canvas-header-label">Lot Designer</div>
-  <a href="#" id="change-lot-link" style="display:none;">Change lot</a>
-  <a href="/prototype/admin.html">Admin panel</a>
-  <a href="/prototype/index.html">Driver dashboard</a>
-  <span class="spacer"></span>
+  <a class="brand" href="/prototype/index.html">
+    <img src="/prototype/logo.png" alt="">
+    <span class="brand-text">
+      <span class="brand-name">Uni<b>Park</b></span>
+      <span class="brand-sub">Imam Abdulrahman Bin Faisal University</span>
+    </span>
+  </a>
+  <span class="header-sep"></span>
+  <span class="header-title label" id="canvas-header-label">Lot Designer</span>
+  <span class="header-spacer spacer"></span>
   <span id="zoom-label">100%</span>
+  <a href="#" class="nav-link" id="change-lot-link" style="display:none;">← Change lot</a>
+  <a class="nav-link" href="/prototype/admin.html">Admin panel</a>
+  <a class="nav-link" href="/prototype/index.html">Driver dashboard</a>
 </header>
 
 <!-- ==================== Screen 1: pick a lot ==================== -->
 <div id="lot-picker-screen">
   <div class="picker-wrap">
+    <div class="picker-kicker">Lot designer</div>
     <h2>Choose a lot to edit</h2>
     <p class="picker-hint">
       Pick a lot to load its saved spots into the canvas, or create a new one below.
@@ -223,17 +354,25 @@
     <div id="lot-list-empty">No lots yet — create one below.</div>
     <button class="btn-secondary" id="blank-canvas-btn">Start a blank canvas (no lot, not saveable)</button>
 
-    <div class="panel" style="margin-top:24px;">
+    <div class="panel" style="margin-top:28px;">
       <div class="panel-title">Create a new lot</div>
       <div class="panel-body">
-        <label class="field-label">Lot ID</label>
-        <input type="text" id="new-lot-id" placeholder="LOT-NORTH">
-        <label class="field-label">Name</label>
-        <input type="text" id="new-lot-name" placeholder="North Campus Lot">
-        <label class="field-label">Entrance latitude</label>
-        <input type="number" step="any" id="new-lot-lat">
-        <label class="field-label">Entrance longitude</label>
-        <input type="number" step="any" id="new-lot-lng">
+        <div>
+          <label class="field-label">Lot ID</label>
+          <input type="text" id="new-lot-id" placeholder="LOT-NORTH">
+        </div>
+        <div>
+          <label class="field-label">Name</label>
+          <input type="text" id="new-lot-name" placeholder="North Campus Lot">
+        </div>
+        <div>
+          <label class="field-label">Entrance latitude</label>
+          <input type="number" step="any" id="new-lot-lat">
+        </div>
+        <div>
+          <label class="field-label">Entrance longitude</label>
+          <input type="number" step="any" id="new-lot-lng">
+        </div>
         <button class="btn-primary" id="create-lot-btn">Create lot</button>
       </div>
     </div>
@@ -248,8 +387,8 @@
       Editing here is fully local (fast, and undoable) until you hit <strong>Save Layout</strong> — that's
       the one action that talks to the backend, syncing every add/move/delete for this lot in one go.
       Positions are free-form (no grid snapping to a tilemap; spots snap to <em>each other</em> while
-      dragging instead). Once a spot has been saved, its panel gets a Hardware section to wire it to a
-      node + sensor pin.
+      dragging instead). To link a spot to a sensor, <strong>click it on the map</strong> — linking
+      works once the spot has been saved, and takes effect immediately.
     </div>
 
     <div class="panel">
@@ -265,8 +404,15 @@
           <button class="btn-secondary" id="undo-btn">Undo</button>
           <button class="btn-secondary" id="redo-btn">Redo</button>
         </div>
-        <button class="btn-primary" id="save-layout-btn" style="margin-top:10px;">Save Layout</button>
+        <button class="btn-primary" id="save-layout-btn" style="margin-top:12px;">Save Layout</button>
         <button class="btn-secondary" id="export-btn">Export JSON</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Selected</div>
+      <div class="panel-body" id="selected-info">
+        <span class="empty">Click a spot to select it</span>
       </div>
     </div>
 
@@ -278,7 +424,7 @@
           <button class="btn-secondary" id="zoom-reset-btn">Reset</button>
           <button class="btn-secondary" id="zoom-in-btn">+</button>
         </div>
-        <ul class="hint-list" style="margin-top:10px;">
+        <ul class="hint-list" style="margin-top:12px;">
           <li>Scroll to zoom (centered on cursor)</li>
           <li>Drag empty canvas to pan</li>
           <li>Click a spot/row/group to select just it</li>
@@ -293,19 +439,19 @@
       </div>
     </div>
 
-    <div class="panel">
-      <div class="panel-title">Selected</div>
-      <div class="panel-body" id="selected-info">
-        <span class="empty">Click a spot to select it</span>
-      </div>
-    </div>
-
     <div id="spot-count">0 spots</div>
 
   </aside>
 
   <div id="canvas-wrap">
     <div id="canvas-container"></div>
+    <!-- Sensor link panel: opened by clicking a spot -->
+    <div id="link-pop" role="dialog" aria-label="Sensor link"></div>
+    <div id="link-legend">
+      <span class="on"><i></i>Linked to a sensor</span>
+      <span class="off"><i></i>No sensor</span>
+      <span>· click a spot to link it</span>
+    </div>
   </div>
 </div>
 
@@ -340,7 +486,7 @@
       <input type="number" id="row-count" min="2" max="60" value="4">
       <label class="field-label">Gap between spots (px, world units)</label>
       <input type="number" id="row-gap" min="0" max="400" value="10">
-      <p style="font-size:11px; color:var(--text-muted); margin:0;">
+      <p style="font-size:12px; color:var(--text-muted); margin:0; line-height:1.5;">
         Spots are created already perfectly lined up and evenly spaced, glued together as one
         unit — dragging or rotating any one of them moves/rotates the whole row.
       </p>
@@ -417,6 +563,14 @@
           deleteLot(btn.dataset.lotId);
         });
       });
+      // Deep link from the admin panel ("Edit map"): designer.html?lot=LOT-ID
+      // opens that lot straight away, once per page load.
+      const wanted = new URLSearchParams(location.search).get("lot");
+      if (wanted && !window.__lotDeepLinkUsed) {
+        window.__lotDeepLinkUsed = true;
+        const target = lots.find((l) => l.lotId === wanted);
+        if (target) openCanvasForLot(target);
+      }
     } catch (err) {
       list.innerHTML = `<span class="empty" style="color:var(--text-muted);">Could not load lots — is the backend running?</span>`;
     }
@@ -508,9 +662,11 @@
       node.setAttr("sensorPin", s.hardwareNode ? s.sensorPin : null);
     });
     persistedSpotNums = new Set(spots.map((s) => s.spotNum));
+    updateSpotCount(); // attrs were set after createSpot() drew each spot
   }
 
   function clearScene() {
+    closeLinkPop();
     topLevelNodes(null).forEach((n) => n.destroy());
     clearSelection();
     updateSpotCount();
@@ -550,9 +706,9 @@
     rotationSnaps: [0, 45, 90, 135, 180, 225, 270, 315],
     rotationSnapTolerance: 6,
     rotateAnchorOffset: 30,
-    borderStroke: "#1a5c96",
+    borderStroke: "#17528f",
     borderDash: [4, 3],
-    anchorStroke: "#1a5c96",
+    anchorStroke: "#17528f",
     anchorFill: "#fff"
   });
   layer.add(transformer);
@@ -577,7 +733,7 @@
   function showToast(msg, isError) {
     const t = document.getElementById("toast");
     t.textContent = msg;
-    t.style.background = isError ? "#b0413e" : "#103a63";
+    t.style.background = isError ? "#c8473f" : "#0f3d6e";
     t.style.display = "block";
     setTimeout(() => { t.style.display = "none"; }, 2200);
   }
@@ -628,7 +784,10 @@
     if (e.target !== stage) return;
     const ctrlOrCmd = e.evt.ctrlKey || e.evt.metaKey;
     if (!ctrlOrCmd) clearSelection();
+    closeLinkPop();
   });
+  // Panning/zooming moves the spot out from under the panel — follow it.
+  stage.on("dragmove wheel", () => positionLinkPop());
 
   function viewportCenterWorld() {
     const scale = stage.scaleX();
@@ -694,8 +853,12 @@
   }
 
   function updateSpotCount() {
-    const count = layer.find(".spot").length;
-    document.getElementById("spot-count").textContent = `${count} spot${count === 1 ? "" : "s"}`;
+    const all = layer.find(".spot");
+    const count = all.length;
+    const linked = all.filter((s) => s.getAttr("nodeId")).length;
+    document.getElementById("spot-count").textContent =
+      `${count} spot${count === 1 ? "" : "s"} · ${linked} linked to a sensor`;
+    refreshLinkVisuals();
   }
 
   // ================== Alignment / snapping guides ==================
@@ -745,13 +908,13 @@
     if (guideX !== null) {
       guideLayer.add(new Konva.Line({
         points: [guideX, -100000, guideX, 100000],
-        stroke: "#d4a017", strokeWidth: 1 / scale, dash: [4 / scale, 4 / scale]
+        stroke: "#e0a526", strokeWidth: 1 / scale, dash: [4 / scale, 4 / scale]
       }));
     }
     if (guideY !== null) {
       guideLayer.add(new Konva.Line({
         points: [-100000, guideY, 100000, guideY],
-        stroke: "#d4a017", strokeWidth: 1 / scale, dash: [4 / scale, 4 / scale]
+        stroke: "#e0a526", strokeWidth: 1 / scale, dash: [4 / scale, 4 / scale]
       }));
     }
     guideLayer.batchDraw();
@@ -774,7 +937,7 @@
     const rect = new Konva.Rect({
       x: -SPOT_W / 2, y: -SPOT_H / 2,
       width: SPOT_W, height: SPOT_H,
-      fill: "#4a9b6e",
+      fill: "#2e9e6a",
       stroke: "rgba(0,0,0,0.35)",
       strokeWidth: 2,
       cornerRadius: 4
@@ -786,15 +949,51 @@
       text: String(id),
       fontSize: 15,
       fontStyle: "700",
-      fill: "#16232f",
+      fill: "#ffffff",
       align: "center",
       verticalAlign: "middle",
       listening: false
     });
 
+    // Sensor-link tag under the number ("pin 9" / "no sensor"); kept in sync
+    // with the nodeId/sensorPin attrs by refreshLinkVisuals(). Added after the
+    // number so findOne("Text") elsewhere still returns the number.
+    const tagBg = new Konva.Rect({
+      name: "link-tag-bg",
+      x: -SPOT_W / 2 + 4, y: SPOT_H / 2 - 22, width: SPOT_W - 8, height: 16,
+      cornerRadius: 8, fill: "rgba(0,0,0,0.28)", listening: false
+    });
+    const tag = new Konva.Text({
+      name: "link-tag",
+      x: -SPOT_W / 2 + 4, y: SPOT_H / 2 - 22, width: SPOT_W - 8, height: 16,
+      text: "", fontSize: 7.5, fontStyle: "700", fill: "#ffffff", wrap: "none", ellipsis: true,
+      align: "center", verticalAlign: "middle", listening: false
+    });
+
     group.add(rect);
     group.add(text);
+    group.add(tagBg);
+    group.add(tag);
     return group;
+  }
+
+  // Paints every spot's link state from its attrs: a solid IAU-blue outline +
+  // "pin N" tag when linked to a sensor, a dashed grey outline + "no sensor"
+  // when not. Cheap enough to run after any scene change.
+  function refreshLinkVisuals() {
+    layer.find(".spot").forEach((s) => {
+      const linked = !!s.getAttr("nodeId");
+      const rect = s.findOne("Rect");
+      const tag = s.findOne(".link-tag");
+      const bg = s.findOne(".link-tag-bg");
+      if (!rect || !tag) return;
+      rect.stroke(linked ? "#17528f" : "rgba(30,40,55,0.55)");
+      rect.strokeWidth(linked ? 3.5 : 2);
+      rect.dash(linked ? [] : [6, 4]);
+      tag.text(linked ? `pin ${s.getAttr("sensorPin")}` : "no sensor");
+      bg.fill(linked ? "rgba(23,82,143,0.85)" : "rgba(0,0,0,0.28)");
+    });
+    layer.batchDraw();
   }
 
   // Binds click/drag/transform behavior onto a top-level node (a "spot",
@@ -808,12 +1007,18 @@
       const ctrlOrCmd = e.evt.ctrlKey || e.evt.metaKey;
       if (ctrlOrCmd) {
         toggleInSelection(node);
+        closeLinkPop();
       } else {
         setSelection([node]);
+        // The exact spot under the pointer — inside a row/group the wrapper is
+        // what gets selected, but linking is always per individual spot.
+        const leaf = e.target.findAncestor(".spot", true) || (node.name() === "spot" ? node : null);
+        if (leaf) openLinkPop(leaf);
       }
     });
 
     node.on("dragstart", () => {
+      closeLinkPop();
       if (!selection.includes(node)) setSelection([node]);
       pushHistory(); // one history entry per drag gesture, not per dragmove frame
       dragLastPos = { x: node.x(), y: node.y() };
@@ -879,6 +1084,7 @@
   }
 
   function restoreScene(snapshot) {
+    closeLinkPop();
     topLevelNodes(null).forEach((n) => n.destroy());
     snapshot.forEach((data) => {
       const node = buildFromSnapshot(data);
@@ -1050,27 +1256,192 @@
 
   document.getElementById("save-layout-btn").addEventListener("click", syncLayoutToBackend);
 
-  async function setHardware(node, spotNum) {
-    // The backend's PUT only sets a field when it's present and non-null
-    // (a partial-update pattern, not "null clears it") — so there's no
-    // way to unassign hardware through this call; both fields are
-    // required together, same as the admin panel's own hardware form.
-    const nodeId = document.getElementById("hw-node").value;
-    const pin = parseInt(document.getElementById("hw-pin").value, 10);
-    if (!nodeId || isNaN(pin)) {
-      showToast("Pick a node and enter a numeric pin", true);
-      return;
+  // ================== Sensor link panel (the one place spots get linked) ==================
+  // Opens next to a clicked spot. Linking is saved straight to the backend
+  // (PUT nodeId+sensorPin; DELETE …/hardware to remove) — it doesn't wait for
+  // Save Layout, since it only touches wiring, never positions.
+  const DEFAULT_PINS = [9, 10, 11, 12]; // LOGICAL_PINS in hardware/ParkingHub/ParkingHub.ino
+  let linkPopSpot = null;               // the Konva leaf spot the panel is showing
+  let linkPopPin = null;                // pin currently chosen in the panel
+  let allBackendSpots = [];             // every lot's spots, so pins in use elsewhere show as taken
+
+  const escHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  async function refreshBackendSpots() {
+    try { allBackendSpots = await apiCall("/api/admin/spots", "GET"); } catch { allBackendSpots = []; }
+  }
+
+  // Pins already wired on `nodeId`, excluding the spot being edited.
+  function pinsTakenOn(nodeId, spotNum) {
+    const taken = new Map(); // pin -> "LOT #n"
+    allBackendSpots.forEach((s) => {
+      if (!s.hardwareNode || s.hardwareNode.nodeId !== nodeId) return;
+      const lotId = s.parkingLot ? s.parkingLot.lotId : "";
+      if (currentLot && lotId === currentLot.lotId && s.spotNum === spotNum) return;
+      taken.set(s.sensorPin, `${lotId} spot ${s.spotNum}`);
+    });
+    return taken;
+  }
+
+  function closeLinkPop() {
+    linkPopSpot = null;
+    document.getElementById("link-pop").classList.remove("open");
+  }
+
+  function positionLinkPop() {
+    const pop = document.getElementById("link-pop");
+    if (!linkPopSpot || !pop.classList.contains("open")) return;
+    if (!linkPopSpot.getStage()) { closeLinkPop(); return; } // spot was deleted/undone away
+    const box = linkPopSpot.getClientRect();               // screen px, relative to the stage container
+    const W = wrap.clientWidth, H = wrap.clientHeight, pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let left = box.x + box.width + 12;
+    if (left + pw > W - 8) left = box.x - pw - 12;          // flip to the left side if no room
+    left = Math.max(8, Math.min(left, W - pw - 8));
+    let top = box.y + box.height / 2 - ph / 2;
+    top = Math.max(8, Math.min(top, H - ph - 8));
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  }
+
+  async function openLinkPop(spot) {
+    linkPopSpot = spot;
+    linkPopPin = spot.getAttr("nodeId") ? spot.getAttr("sensorPin") : null;
+    renderLinkPop();
+    // Fresh device + wiring data each time, so another admin's change isn't missed.
+    await Promise.all([loadNodesList(), refreshBackendSpots()]);
+    if (linkPopSpot === spot) renderLinkPop();
+  }
+
+  function renderLinkPop() {
+    const pop = document.getElementById("link-pop");
+    const spot = linkPopSpot;
+    if (!spot) return;
+    const spotNum = spot.getAttr("spotNum");
+    const nodeId = spot.getAttr("nodeId");
+    const pin = spot.getAttr("sensorPin");
+    const device = nodeId ? nodesList.find((n) => n.nodeId === nodeId) : null;
+    const saved = !!currentLot && persistedSpotNums.has(spotNum);
+
+    let body;
+    if (!currentLot) {
+      body = `<div class="lp-note">This is a blank canvas. Open a real lot to link spots to sensors.</div>`;
+    } else if (!saved) {
+      body = `<div class="lp-note">This spot isn't saved yet. Click <strong>Save Layout</strong>, then click the spot again to link a sensor.</div>`;
+    } else if (!nodesList.length) {
+      body = `<div class="lp-note">No sensor devices are registered yet. <a href="/prototype/admin.html#devices">Add one by its MAC address</a> on the admin page, then come back.</div>`;
+    } else {
+      const options = nodesList.map((n) =>
+        `<option value="${escHtml(n.nodeId)}" ${n.nodeId === nodeId ? "selected" : ""}>${escHtml(n.macAddress || "(no MAC)")} — ${escHtml(n.nodeId)}</option>`
+      ).join("");
+      body = `
+        <label class="field-label">Device (MAC address)</label>
+        <select id="lp-device"><option value="">Choose a device…</option>${options}</select>
+        <label class="field-label">Sensor</label>
+        <div class="lp-pins" id="lp-pins"></div>
+        <input type="number" min="0" step="1" id="lp-pin-other" placeholder="Other pin number">
+        <div class="lp-actions">
+          <button class="btn-primary" id="lp-save">${nodeId ? "Update link" : "Link sensor"}</button>
+          ${nodeId ? `<button class="lp-remove" id="lp-remove">Remove</button>` : ""}
+        </div>`;
     }
+
+    pop.innerHTML = `
+      <div class="lp-head">
+        <div class="lp-badge">${escHtml(spotNum)}</div>
+        <div>
+          <div class="lp-title">Spot ${escHtml(spotNum)}</div>
+          <div class="lp-state">${nodeId
+            ? `<span class="lp-chip on">● ${escHtml(device && device.macAddress ? device.macAddress : nodeId)} · pin ${escHtml(pin)}</span>`
+            : `<span class="lp-chip off">○ No sensor linked</span>`}</div>
+        </div>
+        <button class="lp-close" id="lp-close" aria-label="Close">✕</button>
+      </div>
+      <div class="lp-body">${body}</div>`;
+    pop.classList.add("open");
+    document.getElementById("lp-close").addEventListener("click", closeLinkPop);
+
+    const deviceSel = document.getElementById("lp-device");
+    if (deviceSel) {
+      const other = document.getElementById("lp-pin-other");
+      const renderPins = () => {
+        const taken = deviceSel.value ? pinsTakenOn(deviceSel.value, spotNum) : new Map();
+        if (linkPopPin != null && taken.has(linkPopPin)) linkPopPin = null;
+        if (linkPopPin == null && deviceSel.value) linkPopPin = DEFAULT_PINS.find((p) => !taken.has(p)) ?? null;
+        document.getElementById("lp-pins").innerHTML = DEFAULT_PINS.map((p, i) => {
+          const usedBy = taken.get(p);
+          return `<button type="button" class="lp-pin ${p === linkPopPin ? "active" : ""}" data-pin="${p}"
+                    ${usedBy ? `disabled title="Used by ${escHtml(usedBy)}"` : ""}>Sensor ${i + 1} · pin ${p}</button>`;
+        }).join("");
+        other.value = linkPopPin != null && !DEFAULT_PINS.includes(linkPopPin) ? linkPopPin : "";
+        document.querySelectorAll("#lp-pins .lp-pin").forEach((b) => b.addEventListener("click", () => {
+          linkPopPin = Number(b.dataset.pin);
+          renderPins();
+        }));
+      };
+      deviceSel.addEventListener("change", () => { linkPopPin = null; renderPins(); });
+      other.addEventListener("input", () => {
+        const v = other.value.trim();
+        linkPopPin = v === "" ? null : Number(v);
+        document.querySelectorAll("#lp-pins .lp-pin").forEach((b) => b.classList.toggle("active", Number(b.dataset.pin) === linkPopPin));
+      });
+      renderPins();
+      document.getElementById("lp-save").addEventListener("click", () => saveLink(spot, deviceSel.value, linkPopPin));
+      const removeBtn = document.getElementById("lp-remove");
+      if (removeBtn) removeBtn.addEventListener("click", () => removeLink(spot));
+    }
+    requestAnimationFrame(positionLinkPop);
+  }
+
+  // Undo/redo snapshots carry nodeId/sensorPin; keep them truthful after a
+  // link change so undoing a move never paints a stale link on the map.
+  function patchHistoryLink(spotNum, nodeId, pin) {
+    const patch = (d) => {
+      if (d.kind === "spot") { if (d.id === spotNum) { d.nodeId = nodeId; d.sensorPin = pin; } }
+      else (d.children || []).forEach(patch);
+    };
+    [...undoStack, ...redoStack].forEach((snap) => snap.forEach(patch));
+  }
+
+  function applyLinkLocally(spot, nodeId, pin) {
+    spot.setAttr("nodeId", nodeId);
+    spot.setAttr("sensorPin", pin);
+    patchHistoryLink(spot.getAttr("spotNum"), nodeId, pin);
+    updateSpotCount();
+    renderSelectedPanel();
+  }
+
+  async function saveLink(spot, nodeId, pin) {
+    if (!nodeId) { showToast("Choose a device first", true); return; }
+    if (pin == null || !Number.isInteger(pin) || pin < 0) { showToast("Choose a sensor", true); return; }
+    const spotNum = spot.getAttr("spotNum");
     try {
       await apiCall(`/api/admin/lots/${currentLot.lotId}/spots/${spotNum}`, "PUT", { nodeId, sensorPin: pin });
-      node.setAttr("nodeId", nodeId);
-      node.setAttr("sensorPin", pin);
-      showToast(`Hardware set for spot ${spotNum}`);
-      renderSelectedPanel();
+      applyLinkLocally(spot, nodeId, pin);
+      const dev = nodesList.find((n) => n.nodeId === nodeId);
+      showToast(`Spot ${spotNum} linked to ${dev && dev.macAddress ? dev.macAddress : nodeId} · pin ${pin}`);
+      await refreshBackendSpots();
+      if (linkPopSpot === spot) renderLinkPop();
     } catch (err) {
       showToast(err.message, true);
     }
   }
+
+  async function removeLink(spot) {
+    const spotNum = spot.getAttr("spotNum");
+    try {
+      await apiCall(`/api/admin/lots/${currentLot.lotId}/spots/${spotNum}/hardware`, "DELETE");
+      applyLinkLocally(spot, null, null);
+      showToast(`Removed the sensor link from spot ${spotNum}`);
+      linkPopPin = null;
+      await refreshBackendSpots();
+      if (linkPopSpot === spot) renderLinkPop();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  window.addEventListener("resize", () => positionLinkPop());
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLinkPop(); });
 
   function createSpot(id, x, y, rotation) {
     const group = buildSpotVisual(id);
@@ -1210,21 +1581,15 @@
         `;
       const hwNode = node.getAttr("nodeId");
       const hwPin = node.getAttr("sensorPin");
-      const hardwareBlock = saved
-        ? `
-          <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #ccc;">
-            <strong style="font-size:12px;">Hardware</strong>
-            ${hwNode ? `<div style="font-size:11px; color:var(--text-muted); margin:2px 0 6px;">Currently: ${hwNode} / pin ${hwPin}</div>` : ""}
-            <label class="field-label">Node</label>
-            <select id="hw-node"></select>
-            <label class="field-label">Sensor pin</label>
-            <input type="number" id="hw-pin" value="${hwPin ?? ""}">
-            <button class="btn-secondary" id="set-hw-btn">Set hardware</button>
-          </div>
-        `
-        : `
-          <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #ccc; font-size:11px; color:var(--text-muted);">
-            Save the layout first to assign hardware.
+      // Read-only here: linking is done in the panel that opens on the map.
+      const hwDevice = hwNode ? nodesList.find((n) => n.nodeId === hwNode) : null;
+      const hardwareBlock = `
+          <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #ccc; font-size:12px; color:var(--text-muted);">
+            <strong style="font-size:12px; color:var(--text);">Sensor</strong><br>
+            ${hwNode
+              ? `Linked to ${hwDevice && hwDevice.macAddress ? hwDevice.macAddress : hwNode} · pin ${hwPin}`
+              : saved ? "Not linked" : "Save the layout first, then link it."}
+            <div style="margin-top:4px; font-size:11px;">Click the spot on the map to change this.</div>
           </div>
         `;
       panel.innerHTML = `
@@ -1238,11 +1603,6 @@
       `;
       if (!saved) {
         document.getElementById("rename-btn").addEventListener("click", renameSelected);
-      } else {
-        const select = document.getElementById("hw-node");
-        select.innerHTML = `<option value="">— none —</option>` +
-          nodesList.map((n) => `<option value="${n.nodeId}" ${n.nodeId === hwNode ? "selected" : ""}>${n.nodeId}</option>`).join("");
-        document.getElementById("set-hw-btn").addEventListener("click", () => setHardware(node, id));
       }
       document.getElementById("delete-btn").addEventListener("click", deleteSelected);
     } else {
@@ -1299,6 +1659,7 @@
 
   function deleteSelected() {
     if (!selection.length) return;
+    closeLinkPop();
     pushHistory();
     const count = selection.length;
     const label = count === 1
@@ -1438,7 +1799,7 @@
   // e.code (the physical key, layout-independent) for the letter keys so
   // a non-US layout can't silently break Ctrl/Cmd+C/V/G/Z/Y.
   window.addEventListener("keydown", (e) => {
-    const typing = ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
+    const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
     if (typing) return;
 
     const ctrlOrCmd = e.ctrlKey || e.metaKey;
