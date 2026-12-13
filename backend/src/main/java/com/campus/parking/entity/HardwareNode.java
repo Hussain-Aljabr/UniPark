@@ -3,6 +3,8 @@ package com.campus.parking.entity;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 
+import java.time.Instant;
+
 /**
  * Represents a physical ESP32 hub. Each hub multiplexes several HC-SR04
  * sensors and reports batched state changes for all spots wired to it.
@@ -32,6 +34,10 @@ public class HardwareNode {
     @Column(name = "ip_address", length = 45)
     private String ipAddress;
 
+    // When the device was registered; the admin page lists the newest first.
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
     protected HardwareNode() {
         // JPA
     }
@@ -40,6 +46,7 @@ public class HardwareNode {
         this.nodeId = nodeId;
         this.macAddress = macAddress;
         this.ipAddress = ipAddress;
+        this.createdAt = Instant.now();
     }
 
     public String getNodeId() {
@@ -64,5 +71,9 @@ public class HardwareNode {
 
     public void setIpAddress(String ipAddress) {
         this.ipAddress = ipAddress;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 }

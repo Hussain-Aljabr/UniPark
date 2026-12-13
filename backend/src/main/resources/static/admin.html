@@ -195,6 +195,33 @@
   }
   .quick-row button:hover { border-color: var(--iau-blue); color: var(--iau-blue); }
   .quick-row button.active { background: var(--iau-blue); border-color: var(--iau-blue); color: #fff; }
+  .quick-row button.more { border-style: dashed; color: var(--iau-blue); }
+
+  /* device picker */
+  .picker {
+    width: min(640px, calc(100vw - 32px)); max-height: min(720px, calc(100vh - 48px));
+    padding: 0; border: none; border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg); background: var(--surface-2); color: var(--text);
+  }
+  .picker[open] { display: flex; flex-direction: column; }
+  .picker::backdrop { background: rgba(10, 42, 77, 0.45); }
+  .picker-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; background: #fff; border-bottom: 1px solid var(--border); }
+  .picker-head h3 { margin: 0; font-size: 16px; flex: 1; }
+  .picker-close {
+    width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--surface-2); color: var(--muted); font-size: 14px;
+  }
+  .picker-close:hover { background: var(--border); color: var(--text); }
+  .picker-search { padding: 12px 18px; background: #fff; border-bottom: 1px solid var(--border); }
+  .picker-search input { width: 100%; height: 40px; }
+  .picker-list { overflow-y: auto; padding: 14px 18px 18px; display: grid; gap: 10px; align-content: start; }
+  .picker-item {
+    display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center;
+    width: 100%; padding: 14px 16px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  }
+  .picker-item:hover:not(:disabled) { border-color: var(--iau-blue); }
+  .picker-item.active { border-color: var(--iau-blue); box-shadow: 0 0 0 2px var(--iau-blue-100); }
+  .picker-item:disabled { cursor: not-allowed; opacity: .6; }
   .status-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .status-toggle label {
     display: flex; align-items: center; gap: 8px;
@@ -435,6 +462,17 @@
     </div>
   </section>
 </main>
+
+<dialog class="picker" id="device-picker" aria-labelledby="device-picker-title">
+  <div class="picker-head">
+    <h3 id="device-picker-title">Choose a device</h3>
+    <button type="button" class="picker-close" id="device-picker-close" aria-label="Close">✕</button>
+  </div>
+  <div class="picker-search">
+    <input type="search" id="device-picker-search" placeholder="Search by MAC, device ID, IP or lot" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="picker-list" id="device-picker-list"></div>
+</dialog>
 
 <div id="toast"></div>
 
@@ -723,15 +761,79 @@
       highlightJson(simPayload());
   }
 
+  // Newest registered device first (createdAt), then by ID for devices added at the same moment.
+  function newestFirst(list) {
+    const t = (n) => (n.createdAt ? Date.parse(n.createdAt) : 0) || 0;
+    return [...list].sort((a, b) => t(b) - t(a) || String(a.nodeId).localeCompare(String(b.nodeId)));
+  }
+
+  function pickSimMac(mac) {
+    $("sim-mac").value = mac;
+    renderSimQuick(); renderSimRequest();
+  }
+
+  // ----- Device picker (searchable list of every registered device) -----
+  const picker = $("device-picker");
+
+  function renderDevicePicker() {
+    const q = $("device-picker-search").value.trim().toLowerCase();
+    const qHex = normMac(q);
+    const current = normMac($("sim-mac").value);
+    const rows = newestFirst(nodes).map((n) => {
+      const wired = spots.filter((s) => nodeOf(s) === n.nodeId).sort((a, b) => (a.sensorPin ?? 0) - (b.sensorPin ?? 0));
+      return { n, wired };
+    }).filter(({ n, wired }) => {
+      if (!q) return true;
+      const text = [n.macAddress, n.nodeId, n.ipAddress, ...wired.map((s) => `${lotOf(s)} spot ${s.spotNum} pin ${s.sensorPin}`)]
+        .filter(Boolean).join(" ").toLowerCase();
+      return text.includes(q) || (qHex.length >= 2 && normMac(n.macAddress).includes(qHex));
+    });
+
+    const list = $("device-picker-list");
+    if (!rows.length) {
+      list.innerHTML = `<div class="empty">${nodes.length ? "No devices match your search." : "No devices registered yet."}</div>`;
+      return;
+    }
+    list.innerHTML = rows.map(({ n, wired }) => `
+      <button type="button" class="card picker-item${n.macAddress && normMac(n.macAddress) === current ? " active" : ""}"
+              data-mac="${esc(n.macAddress || "")}" ${n.macAddress ? "" : "disabled title=\"This device has no MAC address, so it can't be simulated\""}>
+        <div class="device-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg></div>
+        <div style="min-width:0;">
+          <div class="device-mac mono">${esc(n.macAddress || "No MAC registered")}</div>
+          <div class="device-sub">${esc(n.nodeId)}${n.ipAddress ? " · " + esc(n.ipAddress) : ""}</div>
+          <div class="device-links">${wired.length
+            ? wired.map((s) => `<span class="chip blue">${esc(lotOf(s))} · spot ${s.spotNum} · pin ${s.sensorPin}</span>`).join("")
+            : `<span class="chip warn">Not linked to any spot yet</span>`}</div>
+        </div>
+      </button>`).join("");
+    list.querySelectorAll("button[data-mac]:not(:disabled)").forEach((b) => b.addEventListener("click", () => {
+      pickSimMac(b.dataset.mac);
+      picker.close();
+    }));
+  }
+
+  function openDevicePicker() {
+    $("device-picker-search").value = "";
+    renderDevicePicker();
+    picker.showModal();
+    $("device-picker-search").focus();
+  }
+
+  $("device-picker-search").addEventListener("input", renderDevicePicker);
+  $("device-picker-close").addEventListener("click", () => picker.close());
+  picker.addEventListener("click", (e) => { if (e.target === picker) picker.close(); }); // click on the backdrop
+
   function renderSimQuick() {
     const macRow = $("sim-mac-quick");
-    macRow.innerHTML = nodes.filter((n) => n.macAddress).map((n) =>
-      `<button type="button" data-mac="${esc(n.macAddress)}" class="${normMac(n.macAddress) === normMac($("sim-mac").value) ? "active" : ""}" title="${esc(n.nodeId)}">${esc(n.macAddress)}</button>`
-    ).join("") || `<span style="font-size:12px;color:var(--faint);font-weight:400;">No registered devices yet</span>`;
-    macRow.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-      $("sim-mac").value = b.dataset.mac;
-      renderSimQuick(); renderSimRequest();
-    }));
+    const withMac = newestFirst(nodes.filter((n) => n.macAddress));
+    macRow.innerHTML = withMac.length
+      ? withMac.slice(0, 3).map((n) =>
+          `<button type="button" data-mac="${esc(n.macAddress)}" class="${normMac(n.macAddress) === normMac($("sim-mac").value) ? "active" : ""}" title="${esc(n.nodeId)}">${esc(n.macAddress)}</button>`
+        ).join("") + `<button type="button" class="more" id="sim-mac-all">All devices (${nodes.length})</button>`
+      : `<span style="font-size:12px;color:var(--faint);font-weight:400;">No registered devices yet</span>`;
+    macRow.querySelectorAll("button[data-mac]").forEach((b) => b.addEventListener("click", () => pickSimMac(b.dataset.mac)));
+    const allBtn = $("sim-mac-all");
+    if (allBtn) allBtn.addEventListener("click", openDevicePicker);
 
     // Pins that are actually linked on the chosen device first, then the firmware defaults.
     const node = nodes.find((n) => normMac(n.macAddress) === normMac($("sim-mac").value) && normMac(n.macAddress));
